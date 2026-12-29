@@ -108,6 +108,13 @@ object Amigos {
     }
     /** O app voltou pra frente, ou a rede mudou: as conexões cortadas são refeitas. */
     fun acorda() { if (ligado) manda(json("o" to "acorda")) { renovaJa() } }
+    private var saiu = 0L
+    fun foiPraTras() { saiu = android.os.SystemClock.elapsedRealtime() }
+    /** Parado em segundo plano por um tempo, o Android pode ter fechado a porta por onde os amigos entram: abre outra, com a mesma identidade. */
+    fun voltou() {
+        val fora = if (saiu == 0L) 0L else android.os.SystemClock.elapsedRealtime() - saiu; saiu = 0L
+        if (ligado && fora > 60_000 && junto == null && com.isEmpty() && !Tocador.tocando) manda(json("o" to "renasce")) { bibliotecaMudou(); renovaJa() } else acorda()
+    }
 
     /** A biblioteca daqui, pra ponte saber o que é meu e o que pode sair. */
     private suspend fun leva() {
@@ -128,6 +135,7 @@ object Amigos {
             val q = a.optJSONObject("agora")?.takeIf { it.texto("t").isNotEmpty() }?.let { g -> Ouvindo(g.texto("t"), g.texto("a"), g.texto("c").let { if (it.isEmpty()) "" else "am:$it" }, g.numero("s"), g.numero("d"), g.optBoolean("toca")) }
             Amigo(a.texto("id"), a.texto("nome").ifEmpty { tr("Friend", "Amigo") }, a.numero("visto"), a.optBoolean("vivo"), q, a.optBoolean("junto", true), a.optBoolean("estante", true))
         }.sortedWith(compareByDescending<Amigo> { it.vivo }.thenByDescending { it.visto })
+        for (x in o.objetos("listas")) for (p in x.objetos("gente")) nomes[p.texto("id")] = p.texto("nome")
         listas = o.objetos("listas").map { x -> ListaJunto(x.texto("id"), x.texto("n"), x.textos("com"), x.objetos("l").mapNotNull { i -> i.optJSONObject("m")?.let { ItemJunto(i.texto("u"), i.texto("quem"), musica(it)) } }) }
         val d = { x: JSONObject -> Dada(x.texto("id"), x.texto("n"), x.texto("msg"), x.texto("quem"), x.optBoolean("pode"), x.optBoolean("nova"), x.optBoolean("pede"), x.optBoolean("chegou"), x.numero("em"), musicas(x), x.optInt("tem")) }
         dei = o.objetos("dei").map(d); ganhei = o.objetos("ganhei").map(d)
@@ -140,7 +148,9 @@ object Amigos {
     }
     private fun musicas(o: JSONObject) = o.objetos("l").map(::musica)
     fun amigo(id: String) = l.firstOrNull { it.id == id }
-    fun chama(id: String) = if (id == meuId) tr("you", "você") else amigo(id)?.nome ?: tr("a friend", "um amigo")
+    fun chama(id: String) = if (id == meuId) tr("you", "você") else amigo(id)?.nome ?: nomes[id] ?: tr("a friend", "um amigo")
+    /** Quem está num grupo comigo sem ser meu amigo. */
+    private val nomes = mutableMapOf<String, String>()
     val novas get() = ganhei.count { it.nova || it.pede }
     private fun ja() = SystemClock.elapsedRealtime()
 

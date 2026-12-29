@@ -20,7 +20,7 @@ fn nu(a: &str, t: &str) -> String { let f = |x: &str| x.chars().filter(|c| c.is_
 fn acha(m: &Mus, eu: &str) -> Value {
     let i = tem(|x| { let d = if m.dono == eu { m.id.as_str() } else if m.de.0 == eu { m.de.1.as_str() } else { "" }; if let Some(&i) = x.id.get(d) { return Some(x.l[i].id.clone()) } if m.a.is_empty() { return None }
         let c = x.nome.get(&nu(&m.a, &m.t))?; let mut c: Vec<usize> = c.iter().copied().filter(|&i| (x.l[i].s - m.s).abs() < 1.0).collect(); c.sort_by_key(|&i| x.l[i].al != m.al); c.first().map(|&i| x.l[i].id.clone()) });
-    match i { Some(id) => json!({"id": id, "meu": true, "t": m.t, "a": m.a}), None => { let k = traduz(m); tem(|x| x.fora.insert(k.id.clone(), m.clone())); json!({"id": k.id, "meu": false, "t": k.t, "a": k.a, "al": k.al, "c": k.c, "s": k.s, "g": k.g, "f": k.f, "dono": m.dono}) } }
+    match i { Some(id) => json!({"id": id, "meu": true, "t": m.t, "a": m.a}), None => { let k = traduz(m); tem(|x| x.fora.insert(k.id.clone(), m.clone())); json!({"id": k.id, "meu": false, "t": k.t, "a": k.a, "al": k.al, "c": k.c, "s": k.s, "g": k.g, "f": k.f, "gn": k.gn, "y": k.y, "d": k.d, "dono": m.dono}) } }
 }
 fn acha_l(l: &[Mus], eu: &str) -> Vec<Value> { l.iter().map(|m| acha(m, eu)).collect() }
 /// O caminho de volta: do código que a tela usa pra música de verdade, com o dono.
@@ -43,7 +43,10 @@ struct Daqui { pasta: PathBuf, eu: OnceLock<String> }
 static PEDIDOS: Mutex<Option<HashMap<u64, Arc<Baixa>>>> = Mutex::new(None); static CONTA: AtomicU64 = AtomicU64::new(1); static SAINDO: Mutex<Vec<(String, Arc<Baixa>)>> = Mutex::new(Vec::new());
 fn pede(tipo: i32, id: &str, l: &str) -> Option<Arc<Baixa>> { let (_, f) = VOLTA.get()?; let n = CONTA.fetch_add(1, SeqCst); let b = Arc::new(Baixa::default()); PEDIDOS.lock().unwrap().get_or_insert_with(Default::default).insert(n, b.clone()); let (i, l) = (CString::new(id).ok()?, CString::new(l).ok()?); f(n, tipo, i.as_ptr(), l.as_ptr()); Some(b) }
 fn diz(k: &str, v: Value) { if let (Some((f, _)), Ok(c)) = (VOLTA.get(), CString::new(json!({"k": k, "v": v}).to_string())) { f(c.as_ptr()) } }
+/// O que a pessoa mais ouve, contado pela tela.
+static GOSTO: Mutex<Value> = Mutex::new(Value::Null);
 impl Casa for Daqui {
+    fn gosto(&self) -> Value { GOSTO.lock().unwrap().clone() }
     fn estante(&self) -> Arc<Vec<Mus>> { tem(|x| x.l.clone()) }
     fn som(&self, m: &Mus) -> Option<Arc<Baixa>> {
         if tem(|x| !x.id.contains_key(&m.id)) { rota(&m.id)?; return Some(servido::som(&m.id)) }
@@ -66,11 +69,19 @@ impl Casa for Daqui {
 
 /* ---------- os pedidos da tela ---------- */
 fn dada(d: &Dada, eu: &str, r: &Rede, ganhei: bool) -> Value { let l = if ganhei { acha_l(&d.l, eu) } else { d.l.iter().map(|m| acha(&Mus { dono: eu.into(), ..m.clone() }, eu)).collect() }; json!({"id": d.id, "n": d.n, "msg": d.msg, "quem": d.quem, "pode": d.pode, "nova": d.nova, "pede": d.pede, "chegou": d.chegou, "em": d.em, "l": l, "tem": if ganhei { d.l.iter().filter(|m| r.no_disco(&d.id, m)).count() } else { 0 }}) }
+/// A última coisa que um amigo ouviu, do jeito que a tela entende.
+fn ult(a: &amigos::Amigo, eu: &str) -> Value { let v = &a.ult; let t = |k: &str| v[k].as_str().unwrap_or("").to_string(); if t("t").is_empty() { return Value::Null } acha(&Mus { id: t("id"), dono: a.id.clone(), t: t("t"), a: t("a"), c: t("c"), s: v["d"].as_f64().unwrap_or(0.0), ..Default::default() }, eu) }
+/// O que ele mais ouve: discos, músicas e artistas.
+fn gosta(v: &Value, dono: &str, eu: &str) -> Value { if !v.is_object() { return Value::Null } let l = |k: &str| acha_l(&amigos::musicas_de(&json!({"l": v[k]})).into_iter().take(40).map(|m| Mus { dono: dono.into(), ..m }).collect::<Vec<_>>(), eu); json!({"al": l("al"), "mu": l("mu"), "ar": v["ar"]}) }
 fn estado(r: &Rede) -> Value {
     let m = r.m.lock().unwrap().clone(); let eu = r.eu(); let com = r.jam.lock().unwrap().com.clone();
-    let am: Vec<Value> = m.amigos.iter().map(|a| { let mut g = a.agora.clone(); if g.is_object() { let c = capa_de(&a.id, g["c"].as_str().unwrap_or("")); g["c"] = json!(c); if g["toca"] == json!(true) && let (Some(s), Some(e)) = (g["s"].as_f64(), a.em) { g["s"] = json!(s + e.elapsed().as_secs_f64()) } } json!({"id": a.id, "nome": a.nome, "visto": a.visto, "vivo": r.vivo(&a.id), "agora": g, "junto": a.pode.is_none_or(|p| p.0), "estante": a.pode.is_none_or(|p| p.1)}) }).collect();
-    let li: Vec<Value> = m.listas.iter().map(|l| { let q = acha_l(&l.l.iter().map(|i| i.m.clone()).collect::<Vec<_>>(), eu); json!({"id": l.id, "n": l.n, "com": l.com, "l": l.l.iter().zip(q).map(|(i, q)| json!({"u": i.u, "quem": i.quem, "m": q})).collect::<Vec<_>>()}) }).collect();
-    json!({"eu": eu, "nome": m.nome, "mostra": m.mostra, "empresta": m.empresta, "estante": m.estante, "esconde": m.esconde, "junto": *JUNTO.lock().unwrap(), "com": com, "espera": m.espera.iter().map(|x| x.0.clone()).collect::<Vec<_>>(), "porta": servido::porta(), "segredo": servido::segredo(), "amigos": am, "listas": li, "dei": m.dei.iter().map(|d| dada(d, eu, r, false)).collect::<Vec<_>>(), "ganhei": m.ganhei.iter().map(|d| dada(d, eu, r, true)).collect::<Vec<_>>()})
+    let am: Vec<Value> = m.amigos.iter().map(|a| { let mut g = a.agora.clone(); if g.is_object() { let c = capa_de(&a.id, g["c"].as_str().unwrap_or("")); g["c"] = json!(c); if g["toca"] == json!(true) && let (Some(s), Some(e)) = (g["s"].as_f64(), a.em) { g["s"] = json!(s + e.elapsed().as_secs_f64()) } } json!({"id": a.id, "nome": a.nome, "visto": a.visto, "vivo": r.vivo(&a.id), "agora": g, "junto": a.pode.is_none_or(|p| p.0), "estante": a.pode.is_none_or(|p| p.1), "nega": a.nega, "cara": a.cara, "ult": ult(a, eu), "ult_em": a.ult_em, "gosta": gosta(&a.gosta, &a.id, eu)}) }).collect();
+    let li: Vec<Value> = m.listas.iter().map(|l| { let q = acha_l(&l.l.iter().map(|i| i.m.clone()).collect::<Vec<_>>(), eu); let gente: Vec<Value> = l.dentro().iter().map(|g| json!({"id": g.id, "nome": g.nome})).collect();
+        json!({"id": l.id, "n": l.n, "com": l.com, "foto": l.foto, "gente": gente, "vi": l.vi, "deixa": l.deixa.get(eu).is_some_and(|d| d.0), "temas": l.temas, "tema": l.tema_de_agora().map(|t| t.u.clone()),
+            "dito": l.dito.iter().map(|d| json!({"u": d.u, "i": d.i, "quem": d.quem, "t": d.t, "em": d.em})).collect::<Vec<_>>(),
+            "l": l.l.iter().zip(q).map(|(i, q)| { let v = l.votos(i); json!({"u": i.u, "quem": if i.qi.is_empty() { &i.quem } else { &i.qi }, "nome": i.quem, "em": i.em, "tm": i.tm, "votos": [v.0, v.1], "votei": l.voto.get(&i.u).and_then(|x| x.get(eu)).is_some_and(|x| x.0), "ouviu": l.ouviu.get(&i.u).map(|x| x.keys().cloned().collect::<Vec<_>>()).unwrap_or_default(), "m": q}) }).collect::<Vec<_>>()}) }).collect();
+    let conversa: Vec<Value> = m.conversa.iter().map(|x| json!({"u": x.u, "com": x.com, "meu": x.meu, "t": x.t, "re": x.re, "em": x.em, "lida": x.lida, "foi": x.foi, "m": x.m.as_ref().map(|m| acha(&Mus { dono: if m.dono.is_empty() { if x.meu { eu.into() } else { x.com.clone() } } else { m.dono.clone() }, ..m.clone() }, eu))})).collect();
+    json!({"conversa": conversa, "feed": m.feed, "fvi": m.fvi, "cara": m.cara, "eu": eu, "nome": m.nome, "mostra": m.mostra, "empresta": m.empresta, "estante": m.estante, "esconde": m.esconde, "junto": *JUNTO.lock().unwrap(), "com": com, "espera": m.espera.iter().map(|x| x.0.clone()).collect::<Vec<_>>(), "porta": servido::porta(), "segredo": servido::segredo(), "amigos": am, "listas": li, "dei": m.dei.iter().map(|d| dada(d, eu, r, false)).collect::<Vec<_>>(), "ganhei": m.ganhei.iter().map(|d| dada(d, eu, r, true)).collect::<Vec<_>>()})
 }
 fn larga(r: &Arc<Rede>) { if let Some(h) = JUNTO.lock().unwrap().take() { r.manda(&h, json!({"o": "jam_sai"})); r.jam.lock().unwrap().dei.retain(|x| x.0 != h) } }
 fn faz(v: &Value) -> Result<Value, String> {
@@ -98,8 +109,8 @@ fn faz(v: &Value) -> Result<Value, String> {
         "sai" => larga(&r),
         "acaba" => { let c = std::mem::take(&mut r.jam.lock().unwrap().com); for x in c { r.manda(&x, json!({"o": "jam_fim"})) } }
         "nova_lista" => { let id = r.nova_lista(t("n"), t("com")); let l = de_volta(&v["l"], &eu); if !l.is_empty() { r.poe(&id, l) } return Ok(json!({"v": id})) }
-        "poe" => r.poe(t("id"), de_volta(&v["l"], &eu)),
-        "tira_de" => r.tira_de(t("id"), t("u")),
+        "poe" => return Ok(json!({"n": r.poe_no(t("id"), de_volta(&v["l"], &eu), "")})),
+        "tira_de" => { r.tira_de(t("id"), t("u")); }
         "apaga_lista" => { r.muda(|m| m.listas.retain(|l| l.id != t("id"))); }
         "da" => { let l: Vec<Mus> = de_volta(&v["l"], &eu).into_iter().filter(|m| m.dono == eu).collect(); if l.is_empty() { return Err("Aqui só entram músicas suas.".into()) } r.da(t("id"), t("n"), t("msg"), l, sim("pode"), sim("pode")) }
         "recolhe" => r.recolhe(t("id")), "dispensa" => r.dispensa(t("id")), "responde" => r.responde(t("id"), sim("v")),
@@ -108,6 +119,19 @@ fn faz(v: &Value) -> Result<Value, String> {
         "pega" => { let l = de_volta(&v["l"], &eu).into_iter().filter(|m| m.dono == t("id")).collect(); r.pega(t("id"), l)? }
         "viu" => { r.muda(|m| for d in &mut m.ganhei { if d.id == t("id") { d.nova = false } }); }
         "acorda" => { servido::confere(); r.acorda() }
+        // muito tempo fechado: a ligação antiga morreu com o app parado; nasce outra, com a mesma identidade
+        "renasce" => { servido::confere(); let pasta = r.foto_em("x").parent().and_then(|p| p.parent()).map(|p| p.to_path_buf()).unwrap_or_default(); let m = r.larga(); let n = Rede::nova(m, Box::new(Daqui { pasta, eu: OnceLock::new() }), false); let e = n.as_ref().err().cloned(); *REDE.lock().unwrap() = n.ok(); if let Some(e) = e { return Err(e) } }
+        "gosto" => { let g = json!({"al": v["al"], "mu": v["mu"], "ar": v["ar"], "mais": v["mais"]}); *GOSTO.lock().unwrap() = g; }
+        "convite_de" => return Ok(json!({"v": r.convite_de(t("id"))})),
+        "poe_no" => return Ok(json!({"n": r.poe_no(t("id"), de_volta(&v["l"], &eu), t("tm"))})),
+        "comenta" => r.comenta(t("id"), t("u"), t("t")), "descomenta" => r.descomenta(t("id"), t("u")), "ouvi" => r.ouvi(t("id"), t("u")),
+        "tema" => r.tema(t("id"), t("n")), "renomeia" => r.renomeia(t("id"), t("n")), "deixa" => r.deixa(t("id"), sim("v")),
+        "foto" => { let b = if t("de").is_empty() { vec![] } else { std::fs::read(t("de")).map_err(|_| "Não consegui abrir essa foto.")? }; r.foto(t("id"), &b) }
+        "cara" => { let b = if t("de").is_empty() { vec![] } else { std::fs::read(t("de")).map_err(|_| "Não consegui abrir essa foto.")? }; r.cara(&b) }
+        "chama_pra" => r.chama_pra(t("id"), t("quem")), "sai_de" => r.sai_de(t("id")), "chama" => return Ok(json!({"n": r.chama(t("id"))})),
+        "lista_viu" => r.viu(t("id")), "feed_viu" => { r.muda(|m| m.fvi = v["v"].as_i64().unwrap_or(m.fvi)); }
+        "fala" => { let m = v["m"].as_str().and_then(|k| de_volta(&json!([k]), &eu).into_iter().next()); r.fala(t("id"), t("t"), m, t("re")) }
+        "leu" => { r.leu(t("id")); }
         "app_pega" => { let u = std::cell::Cell::new(101); let b = r.pacote_de(t("id"), &|q| if u.replace(q) != q { diz("app_vem", json!({"q": q})) })?; return sai(&b) }
         "vazio" => servido::esvazia(),
         _ => return Err("Pedido estranho.".into()),
@@ -147,5 +171,14 @@ fn seguro<T>(padrao: T, f: impl FnOnce() -> T) -> T { std::panic::catch_unwind(s
         let v = de_volta(&json!([f["id"], "aa11", "ffff"]), "eu"); assert_eq!(v.iter().map(|m| (m.dono.as_str(), m.id.as_str())).collect::<Vec<_>>(), [("fulano", "bb01"), ("eu", "aa11")]); let q = da_fila(&json!([f["id"]])); assert_eq!(q[0].de, ("fulano".into(), "bb01".into()));
         // seguir: fila nova, ordem trocada, recado velho
         let fila = json!([{"id": "cc01", "dono": "fulano", "t": "A", "a": "X", "s": 9.0}, {"id": "cc02", "dono": "fulano", "t": "B", "a": "X", "s": 9.0}]); let o = segue(&json!({"fv": 3, "k": 7, "fila": fila, "id": "cc02", "i": 0, "s": 4.0, "toca": true}), "eu", true).unwrap(); assert_eq!((o["i"].clone(), o["l"].as_array().unwrap().len()), (json!(1), 2)); assert!(segue(&json!({"fv": 3, "k": 6, "id": "cc01", "i": 0}), "eu", false).is_none()); assert_eq!(segue(&json!({"fv": 3, "k": 8, "id": "cc01", "i": 0, "toca": false}), "eu", false).unwrap()["i"], 0);
+    }
+    #[test] fn renasce_e_conversa() {
+        extern "C" fn d(_: *const c_char) {} extern "C" fn p(n: u64, _: i32, _: *const c_char, _: *const c_char) { ov_fim(n, 0) }
+        let dir = std::env::temp_dir().join(format!("ponte_{}", std::process::id())); let (m, q) = (CString::new("{}").unwrap(), CString::new(dir.to_string_lossy().to_string()).unwrap()); assert_eq!(unsafe { ov_liga(m.as_ptr(), q.as_ptr(), d, p) }, 1);
+        let f = |v: Value| faz(&v).unwrap(); let eu = f(json!({"o": "estado"}))["eu"].clone(); let amigo = iroh::SecretKey::from_bytes(&[9u8; 32]).public().to_z32(); rede().unwrap().muda(|m| m.amigos.push(amigos::Amigo { id: amigo.clone(), nome: "Nina".into(), ult: json!({"id": "ab12", "t": "Uma", "a": "Alguém", "c": "cc", "d": 100.0}), ..Default::default() }));
+        f(json!({"o": "fala", "id": amigo, "t": "oi", "re": ""})); let g = f(json!({"o": "nova_lista", "n": "Viagem", "com": amigo}))["v"].clone(); f(json!({"o": "tema", "id": g, "n": "Chuva"})); f(json!({"o": "deixa", "id": g, "v": true}));
+        // a identidade, a conversa e o grupo passam pela ligação nova
+        f(json!({"o": "renasce"})); let e = f(json!({"o": "estado"})); assert_eq!(e["eu"], eu); assert_eq!(e["conversa"][0]["t"], "oi"); assert_eq!(e["amigos"][0]["ult"]["t"], "Uma"); let l = &e["listas"][0]; assert_eq!((l["n"].clone(), l["gente"].as_array().unwrap().len(), l["deixa"].clone(), l["temas"][0]["n"].clone()), (json!("Viagem"), 2, json!(true), json!("Chuva")), "{l}"); assert_eq!(l["tema"], l["temas"][0]["u"]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

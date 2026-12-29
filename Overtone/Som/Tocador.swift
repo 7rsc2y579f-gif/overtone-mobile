@@ -214,7 +214,7 @@ import SwiftUI
         if tocando, s > ultimo, s - ultimo < 1.5 { ouvidos += s - ultimo }; ultimo = s; Relogio.eu.seg = s
         if let d = a.currentItem?.duration.seconds, d.isFinite, d > 1, abs(d - Relogio.eu.dur) > 0.5 { Relogio.eu.dur = d; naTelaBloqueada() }
         if a.currentItem?.status == .failed, tocando { falhou() }
-        if ouvidos >= 30, !contou, let x = atualAqui { contou = true; if !x.deAmigo { Acervo.eu.ouviu(x.id) } }
+        if ouvidos >= 30, !contou, let x = atualAqui { contou = true; Amigos.eu.ouviu(x.id); if !x.deAmigo { Acervo.eu.ouviu(x.id) } }
         if !contouFora, Relogio.eu.dur > 30, ouvidos >= Escutas.quando(Relogio.eu.dur), let x = atualAqui { contouFora = true; Escutas.eu.conta(x, desde: desde) }
         let falta = Relogio.eu.dur - s; if transicao, Amigos.eu.junto == nil, tocando, cruza == nil, repete != 2, falta > 0.5, falta <= 6, Relogio.eu.dur > 40, !b.items().isEmpty, let n = proximo { cruzaPra(n, falta) }
     }

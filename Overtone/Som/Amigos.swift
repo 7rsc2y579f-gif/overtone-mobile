@@ -7,10 +7,28 @@ struct Ouvindo: Equatable { let t, a, c: String, s, d: Double, toca: Bool; var e
 struct Amigo: Identifiable, Equatable { let id, nome: String, visto: Double, vivo: Bool, agora: Ouvindo?
     /// O que ele deixa: ouvir junto e abrir a biblioteca.
     var junto = true, estante = true
+    /// A amizade acabou do lado dele: só um convite novo refaz.
+    var nega = false
+    var cara = ""
+    /// A última que ele ouviu, e quando.
+    var ult: Musica? = nil, ultEm = 0.0
+    /// O que ele mais ouve.
+    var gostaAl: [Musica] = [], gostaMu: [Musica] = [], gostaAr: [String] = []
 }
-struct ItemJunto: Identifiable, Equatable { let id, quem: String, m: Musica }
-/// Uma playlist feita a dois: cada um põe as suas.
-struct ListaJunto: Identifiable, Equatable { let id, n: String, com: [String], l: [ItemJunto] }
+struct ItemJunto: Identifiable, Equatable { let id, quem: String, m: Musica; var nome = "", em = 0.0, tema = "", votos = 0, precisa = 0, votei = false, ouviu: [String] = [] }
+struct Pessoa: Identifiable, Equatable { let id, nome: String }
+struct Comentario: Identifiable, Equatable { let id, item, quem, t: String, em: Double }
+struct Tema: Identifiable, Equatable { let id, n, quem: String, em, ate: Double }
+/// Uma playlist feita em grupo: cada um põe as suas.
+struct ListaJunto: Identifiable, Equatable { let id, n: String, com: [String], l: [ItemJunto]
+    var foto = "", gente: [Pessoa] = [], vi = 0.0, deixa = false, temas: [Tema] = [], tema = "", dito: [Comentario] = []
+    /// O que os outros puseram desde a última visita.
+    func novas(_ eu: String) -> [ItemJunto] { l.filter { $0.em > vi && $0.quem != eu && $0.tema.isEmpty } }
+}
+/// Uma mensagem entre dois amigos: um texto, uma música, ou os dois.
+struct Msg: Identifiable, Equatable { let id, com: String, meu: Bool, t, re: String, em: Double, lida, foi: Bool, m: Musica? }
+/// Algo que um amigo fez.
+struct Nota: Identifiable, Equatable { let quem, k, t, lista: String, n: Int, em: Double; var id: String { "\(quem)\(k)\(lista)\(em)" } }
 /// Uma playlist que um mandou pro outro.
 struct Dada: Identifiable, Equatable { let id, n, msg, quem: String, pode, nova, pede, chegou: Bool, em: Double, l: [Musica], tem: Int }
 
@@ -36,6 +54,16 @@ extension Musica {
     /// Convites que eu aceitei e que ainda esperam o amigo abrir o app.
     private(set) var espera: [String] = []
     private(set) var listas: [ListaJunto] = []
+    private(set) var conversa: [Msg] = []
+    private(set) var feed: [Nota] = []
+    private(set) var feedVi = 0.0
+    /// Alguém do grupo chamou pra ouvir agora: quem, e o nome da playlist.
+    var chamado: (quem: String, n: String)?
+    /// A conversa que está na tela: o que chega nela não vira aviso.
+    @ObservationIgnored var aberta = ""
+    /// As bibliotecas dos amigos já buscadas.
+    @ObservationIgnored private(set) var estantes: [String: [Musica]] = [:]
+    @ObservationIgnored private var cara = ""
     private(set) var dei: [Dada] = []
     private(set) var ganhei: [Dada] = []
     /// Quem está ouvindo junto comigo.
@@ -80,15 +108,20 @@ extension Musica {
     }
 
     /// Só liga sozinho pra quem já tem amigos ou um convite andando.
-    func comeca() {
-        guard !Casa.demo, let b = try? Data(contentsOf: arq), let o = (try? JSONSerialization.jsonObject(with: b)) as? [String: Any] else { return }
+    func comeca() { if temAlgo { Task { await liga() } } }
+    private var temAlgo: Bool {
+        guard !Casa.demo, let b = try? Data(contentsOf: arq), let o = (try? JSONSerialization.jsonObject(with: b)) as? [String: Any] else { return false }
         let vale = (o["convites"] as? [[Any]] ?? []).contains { (($0.last as? NSNumber)?.doubleValue ?? 0) > Date.now.timeIntervalSince1970 }
-        if vale || (o["amigos"] as? [Any])?.isEmpty == false || (o["espera"] as? [Any])?.isEmpty == false { Task { await liga() } }
+        return vale || (o["amigos"] as? [Any])?.isEmpty == false || (o["espera"] as? [Any])?.isEmpty == false || (o["listas"] as? [Any])?.isEmpty == false
     }
     @ObservationIgnored private var convidei = Date.distantPast
+    @ObservationIgnored private var saiu: Date?
+    @ObservationIgnored private var falhas = 0
+    @ObservationIgnored private var refazendo = false
     @ObservationIgnored private var fundo = UIBackgroundTaskIdentifier.invalid
     /// Quem acabou de convidar sai pro WhatsApp: o iOS dá uns segundos pro amigo aceitar enquanto isso.
     func segura(_ v: Bool) {
+        if v { saiu = .now }
         if v, fundo == .invalid, ligado, Date.now.timeIntervalSince(convidei) < 600 || !espera.isEmpty { fundo = UIApplication.shared.beginBackgroundTask { MainActor.assumeIsolated { Amigos.eu.segura(false) } } }
         else if !v, fundo != .invalid { UIApplication.shared.endBackgroundTask(fundo); fundo = .invalid }
     }
@@ -101,11 +134,41 @@ extension Musica {
         }, { n, tipo, id, lado in
             guard let id else { ov_fim(n, 0); return }; let i = String(cString: id), l = lado.map { String(cString: $0) } ?? "240"; DispatchQueue.main.async { MainActor.assumeIsolated { Amigos.eu.pediram(n, tipo, i, l) } }
         })) } }
-        ligado = ok == 1; if !ligado { if erro.isEmpty { erro = tr("I couldn't open the connection with your friends.", "Não consegui abrir a conexão com os amigos.") }; return }
-        await renova(); if nome.isEmpty { poeNome(Perfil.eu.nome.isEmpty ? "iPhone" : Perfil.eu.nome) }; conta()
+        ligado = ok == 1
+        if !ligado {
+            if erro.isEmpty { erro = tr("I couldn't open the connection with your friends.", "Não consegui abrir a conexão com os amigos.") }
+            // sem rede ao abrir o app, por exemplo: tenta de novo sozinho, cada vez com menos pressa
+            falhas += 1; let espera = min(60, 5 * falhas); Task { try? await Task.sleep(for: .seconds(espera)); if UIApplication.shared.applicationState == .active { await liga() } }; return
+        }
+        falhas = 0; await contaGosto(); await renova(); if nome.isEmpty { poeNome(Perfil.eu.nome.isEmpty ? "iPhone" : Perfil.eu.nome) }; if cara.isEmpty != (Perfil.eu.foto == nil) { poeCara() }; contada = -1; conta()
     }
     /// O app voltou pra frente: as conexões que o iOS cortou são refeitas.
-    func acorda() { if ligado { manda(["o": "acorda"]) { Task { await Amigos.eu.renova() } } } }
+    func acorda() {
+        let fora = saiu.map { Date.now.timeIntervalSince($0) } ?? 0; saiu = nil; if Casa.demo { return }
+        if !ligado { if temAlgo { Task { await liga() } }; return }
+        // parado por mais que uns segundos, o iOS fecha a porta por onde os amigos entram e ela não volta sozinha: abre outra, com a mesma identidade
+        let usando = junto != nil || !com.isEmpty || Tocador.eu.tocando
+        if fora > 20, !usando { Task { await refaz() } } else { manda(["o": "acorda"]) { Task { await Amigos.eu.renova() } } }
+    }
+    private func refaz() async {
+        if refazendo { return }; refazendo = true; defer { refazendo = false }
+        do { _ = try await Self.fala(["o": "renasce"], em: ordem); erro = ""; await leva(); await contaGosto(); await renova(); contada = -1; conta() } catch { ligado = false; await liga() }
+    }
+    /// O que mais toca aqui, pro amigo ver na página dele. Só vai com "ver o que estou ouvindo" ligado.
+    private func contaGosto() async {
+        let a = Acervo.eu, v = a.vezes, livre = a.musicas.filter { (v[$0.id] ?? 0) > 0 && !esconde.contains($0.id) && !esconde.contains("a:" + $0.p) }.sorted { (v[$0.id] ?? 0, $1.id) > (v[$1.id] ?? 0, $0.id) }; if livre.isEmpty { return }
+        var al: [String: (Int, Musica)] = [:], ar: [String: Int] = [:]
+        for x in livre { let q = v[x.id] ?? 0; if !x.al.isEmpty { al[x.k] = ((al[x.k]?.0 ?? 0) + q, al[x.k]?.1 ?? x) }; if !x.p.isEmpty { ar[x.p, default: 0] += q } }
+        let e = { (x: Musica) in ["id": x.id, "t": x.t, "a": x.a, "al": x.al, "c": x.c, "s": x.s] as [String: Any] }
+        _ = try? await Self.fala(["o": "gosto", "al": al.values.sorted { $0.0 > $1.0 }.prefix(12).map { e($0.1) }, "mu": livre.prefix(60).map(e), "ar": Array(ar.sorted { $0.value > $1.value }.prefix(40).map(\.key)), "mais": e(livre[0])], em: ordem)
+    }
+    /// A foto do perfil, pequena, pros amigos.
+    func poeCara() { if ligado { mandaFoto(Perfil.eu.foto, ["o": "cara"]) } }
+    private func mandaFoto(_ i: UIImage?, _ o: [String: Any]) {
+        guard let i else { muda(o.merging(["de": ""]) { $1 }); return }
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".jpg"); guard let b = Perfil.quadrada(i, 480).jpegData(compressionQuality: 0.82), (try? b.write(to: u)) != nil else { Recado.eu.diz(tr("I couldn't open that photo.", "Não consegui abrir essa foto.")); return }
+        Task { do { _ = try await Self.fala(o.merging(["de": u.path]) { $1 }, em: ordem); await renova() } catch { Recado.eu.diz(Casa.motivo(error)) }; try? FileManager.default.removeItem(at: u) }
+    }
 
     /// A biblioteca daqui, pra ponte saber o que é meu e o que pode sair.
     func leva() async {
@@ -126,9 +189,20 @@ extension Musica {
         espera = o["espera"] as? [String] ?? []
         l = v("amigos").map { a in
             let g = a["agora"] as? [String: Any]; let q = g.flatMap { t($0, "t").isEmpty ? nil : Ouvindo(t: t($0, "t"), a: t($0, "a"), c: t($0, "c").isEmpty ? "" : "am:" + t($0, "c"), s: n($0, "s"), d: n($0, "d"), toca: b($0, "toca")) }
-            return Amigo(id: t(a, "id"), nome: t(a, "nome").isEmpty ? tr("Friend", "Amigo") : t(a, "nome"), visto: n(a, "visto"), vivo: b(a, "vivo"), agora: q, junto: a["junto"] as? Bool ?? true, estante: a["estante"] as? Bool ?? true)
+            return Amigo(id: t(a, "id"), nome: t(a, "nome").isEmpty ? tr("Friend", "Amigo") : t(a, "nome"), visto: n(a, "visto"), vivo: b(a, "vivo"), agora: q, junto: a["junto"] as? Bool ?? true, estante: a["estante"] as? Bool ?? true, nega: b(a, "nega"), cara: t(a, "cara"), ult: (a["ult"] as? [String: Any]).map(musica), ultEm: n(a, "ult_em"),
+                gostaAl: musicas((a["gosta"] as? [String: Any])?["al"]), gostaMu: musicas((a["gosta"] as? [String: Any])?["mu"]), gostaAr: (a["gosta"] as? [String: Any])?["ar"] as? [String] ?? [])
         }.sorted { ($0.vivo ? 1 : 0, $0.visto) > ($1.vivo ? 1 : 0, $1.visto) }
-        listas = v("listas").map { x in ListaJunto(id: t(x, "id"), n: t(x, "n"), com: x["com"] as? [String] ?? [], l: (x["l"] as? [[String: Any]] ?? []).compactMap { i in (i["m"] as? [String: Any]).map { ItemJunto(id: t(i, "u"), quem: t(i, "quem"), m: musica($0)) } }) }
+        listas = v("listas").map { x in
+            let de = { (k: String) in x[k] as? [[String: Any]] ?? [] }
+            let itens = de("l").compactMap { i -> ItemJunto? in
+                guard let m = i["m"] as? [String: Any] else { return nil }; let q = (i["votos"] as? [NSNumber] ?? []).map(\.intValue)
+                return ItemJunto(id: t(i, "u"), quem: t(i, "quem"), m: musica(m), nome: t(i, "nome"), em: n(i, "em"), tema: t(i, "tm"), votos: q.first ?? 0, precisa: q.last ?? 0, votei: b(i, "votei"), ouviu: i["ouviu"] as? [String] ?? [])
+            }
+            return ListaJunto(id: t(x, "id"), n: t(x, "n"), com: x["com"] as? [String] ?? [], l: itens, foto: t(x, "foto"), gente: de("gente").map { Pessoa(id: t($0, "id"), nome: t($0, "nome")) }, vi: n(x, "vi"), deixa: b(x, "deixa"),
+                temas: de("temas").map { Tema(id: t($0, "u"), n: t($0, "n"), quem: t($0, "quem"), em: n($0, "em"), ate: n($0, "ate")) }, tema: t(x, "tema"), dito: de("dito").map { Comentario(id: t($0, "u"), item: t($0, "i"), quem: t($0, "quem"), t: t($0, "t"), em: n($0, "em")) })
+        }
+        conversa = v("conversa").map { x in Msg(id: t(x, "u"), com: t(x, "com"), meu: b(x, "meu"), t: t(x, "t"), re: t(x, "re"), em: n(x, "em"), lida: b(x, "lida"), foi: b(x, "foi"), m: (x["m"] as? [String: Any]).map(musica)) }
+        feed = v("feed").map { Nota(quem: t($0, "quem"), k: t($0, "k"), t: t($0, "t"), lista: t($0, "id"), n: Int(n($0, "n")), em: n($0, "em")) }; feedVi = n(o, "fvi"); cara = t(o, "cara")
         let d = { (x: [String: Any]) in Dada(id: t(x, "id"), n: t(x, "n"), msg: t(x, "msg"), quem: t(x, "quem"), pode: b(x, "pode"), nova: b(x, "nova"), pede: b(x, "pede"), chegou: b(x, "chegou"), em: n(x, "em"), l: self.musicas(x["l"]), tem: Int(n(x, "tem"))) }
         dei = v("dei").map(d); ganhei = v("ganhei").map(d)
         if let j = junto { if l.first(where: { $0.id == j })?.vivo == true { caiu = nil } else if caiu == nil { caiu = .now } }
@@ -137,13 +211,16 @@ extension Musica {
     private func musica(_ o: [String: Any]) -> Musica {
         let t = { (k: String) in o[k] as? String ?? "" }, n = { (k: String) in (o[k] as? NSNumber)?.doubleValue ?? 0 }, id = t("id")
         if o["meu"] as? Bool == true, let x = Acervo.eu.porId[id] { return x }
-        let x = Musica(id: id, t: t("t"), ti: "", a: t("a"), p: t("a"), ps: [t("a")], al: t("al"), n: 0, s: n("s"), c: t("c").isEmpty ? "" : "am:" + t("c"), g: "", y: 0, d: 0, f: t("f"), at: false, bi: 0, gan: n("g"), k: "amigo:" + t("dono"))
+        let x = Musica(id: id, t: t("t"), ti: "", a: t("a"), p: t("a"), ps: [t("a")], al: t("al"), n: 0, s: n("s"), c: t("c").isEmpty ? "" : "am:" + t("c"), g: t("gn"), y: Int(n("y")), d: n("d"), f: t("f"), at: false, bi: 0, gan: n("g"), k: "amigo:" + t("dono"))
         fora[id] = x; return x
     }
     func musicas(_ v: Any?) -> [Musica] { (v as? [[String: Any]] ?? []).map(musica) }
     func amigo(_ id: String) -> Amigo? { l.first { $0.id == id } }
-    func chama(_ id: String) -> String { id == meuId ? tr("you", "você") : amigo(id)?.nome ?? tr("a friend", "um amigo") }
-    var novas: Int { ganhei.filter { $0.nova || $0.pede }.count }
+    func chama(_ id: String) -> String { if id == meuId { return tr("you", "você") }; if let a = amigo(id) { return a.nome }; for x in listas { if let g = x.gente.first(where: { $0.id == id }), !g.nome.isEmpty { return g.nome } }; return tr("a friend", "um amigo") }
+    /// O nome no começo de uma frase.
+    func Chama(_ id: String) -> String { id == meuId ? tr("You", "Você") : chama(id) }
+    func naoLidas(_ id: String) -> Int { conversa.filter { $0.com == id && !$0.meu && !$0.lida }.count }
+    var novas: Int { ganhei.filter { $0.nova || $0.pede }.count + conversa.filter { !$0.meu && !$0.lida }.count }
 
     // MARK: o que chega
     private func chegou(_ s: String) {
@@ -156,6 +233,8 @@ extension Musica {
         case "convite_morto": Recado.eu.diz(Self.diz(t)); pede()
         case "amigo_caiu": if t == junto, caiu == nil { caiu = .now }; pede()
         case "lista_nova": Recado.eu.diz(tr("New playlist with a friend: \(n)", "Playlist nova com um amigo: \(n)")); pede()
+        case "msg": if q != aberta { let x = v["t"] as? String ?? "", m = v["m"] as? String ?? ""; Recado.eu.diz(chama(q) + ": " + (x.isEmpty ? m : x), tr("Open", "Abrir")) { Caminho.eu.vai(.conversa(q)) } }; pede()
+        case "am_chama": chamado = (q, n); Recado.eu.diz(tr("\(chama(q)) is playing \(n) and called you", "\(chama(q)) está ouvindo \(n) e te chamou"), tr("Join", "Entrar")) { Amigos.eu.atende() }
         case "ganhei": Recado.eu.diz(tr("You got a playlist: \(n)", "Chegou uma playlist: \(n)")); pede()
         case "respondeu": Recado.eu.diz(v["sim"] as? Bool == true ? tr("\(chama(q)) kept \u{201C}\(n)\u{201D}", "\(chama(q)) guardou \u{201C}\(n)\u{201D}") : tr("\(chama(q)) didn't want \u{201C}\(n)\u{201D}", "\(chama(q)) não quis \u{201C}\(n)\u{201D}")); pede()
         case "guardando": let a = (v["q"] as? NSNumber)?.intValue ?? 0, b = (v["n"] as? NSNumber)?.intValue ?? 0; if b > 0, a < b { guardando[q] = (a, b) } else { guardando[q] = nil; pede() }
@@ -181,7 +260,7 @@ extension Musica {
 
     // MARK: contar o que toca aqui
     func conta() {
-        if !ligado { return }; contaJa?.cancel()
+        if !ligado { return }; comentario(); contaJa?.cancel()
         contaJa = Task {
             try? await Task.sleep(for: .milliseconds(180)); if Task.isCancelled { return }; let t = Tocador.eu; if t.longe != nil || !t.fila.indices.contains(t.i) { return }
             let x = t.fila[t.i]; var o: [String: Any] = ["o": "toca", "e": ["id": x.id, "t": x.t, "a": x.a, "al": x.al, "c": x.c.hasPrefix("am:") ? String(x.c.dropFirst(3)) : x.c, "s": t.segundo, "d": Relogio.eu.dur, "i": t.i, "toca": t.tocando] as [String: Any]]
@@ -254,7 +333,41 @@ extension Musica {
     private func muda(_ o: [String: Any], _ recado: String = "") { manda(o) { if !recado.isEmpty { Recado.eu.diz(recado) }; Task { await Amigos.eu.renova() } } }
     func poe(_ m: [Musica], em x: ListaJunto) { muda(["o": "poe", "id": x.id, "l": m.map(\.id)], tr("Added to \(x.n)", "Entrou em \(x.n)")) }
     func tira(_ u: String, de id: String) { muda(["o": "tira_de", "id": id, "u": u]) }
-    func apaga(_ x: ListaJunto) { muda(["o": "apaga_lista", "id": x.id]) }
+    func apaga(_ x: ListaJunto) { muda(["o": "sai_de", "id": x.id]) }
+
+    // MARK: o grupo
+    func poe(_ m: [Musica], em x: ListaJunto, tema: String) { Task { do { let n = (try await Self.fala(["o": "poe_no", "id": x.id, "l": m.map(\.id), "tm": tema], em: ordem)["n"] as? NSNumber)?.intValue ?? 0; await renova(); if n < m.count { Recado.eu.diz(tr("Three songs each in this theme", "São três músicas de cada um neste tema")) } } catch { Recado.eu.diz(Casa.motivo(error)) } } }
+    func comenta(_ x: ListaJunto, _ u: String, _ t: String) { muda(["o": "comenta", "id": x.id, "u": u, "t": t]) }
+    func descomenta(_ x: ListaJunto, _ c: String) { muda(["o": "descomenta", "id": x.id, "u": c]) }
+    func fazTema(_ x: ListaJunto, _ n: String) { muda(["o": "tema", "id": x.id, "n": n]) }
+    func renomeia(_ x: ListaJunto, _ n: String) { muda(["o": "renomeia", "id": x.id, "n": n]) }
+    func sempreToca(_ x: ListaJunto, _ v: Bool) { muda(["o": "deixa", "id": x.id, "v": v], v ? tr("Keeping locked copies on this iPhone", "Guardando cópias trancadas neste iPhone") : "") }
+    func poeFoto(_ x: ListaJunto, _ i: UIImage?) { mandaFoto(i, ["o": "foto", "id": x.id]) }
+    func poePessoa(_ id: String, em x: String) { muda(["o": "chama_pra", "id": x, "quem": id]) }
+    func convite(de x: ListaJunto) async -> String? { do { let v = try await Self.fala(["o": "convite_de", "id": x.id])["v"] as? String; convidei = .now; return v } catch { Recado.eu.diz(Casa.motivo(error)); return nil } }
+    /// Avisa quem está com o app aberto que a playlist vai tocar agora.
+    func chamaTodos(_ x: ListaJunto) { Task { do { let n = (try await Self.fala(["o": "chama", "id": x.id])["n"] as? NSNumber)?.intValue ?? 0; Recado.eu.diz(n == 0 ? tr("Nobody has Overtone open right now", "Ninguém está com o Overtone aberto agora") : n == 1 ? tr("Called 1 friend", "Chamei 1 amigo") : tr("Called \(n) friends", "Chamei \(n) amigos")) } catch { Recado.eu.diz(Casa.motivo(error)) } } }
+    func atende() { guard let c = chamado else { return }; chamado = nil; if let a = amigo(c.quem) { Task { await entra(a) } } }
+    func viu(lista x: String) { muda(["o": "lista_viu", "id": x]) }
+    func viuFeed(_ v: Double) { if v > feedVi { muda(["o": "feed_viu", "v": Int(v)]) } }
+    /// Uma de cada pessoa por vez: quem pôs cinquenta não abafa quem pôs cinco.
+    func justa(_ l: [ItemJunto]) -> [Musica] {
+        var p = Dictionary(grouping: l, by: \.quem).mapValues { $0.shuffled().map(\.m) }, r: [Musica] = []
+        while !p.isEmpty { for k in p.keys.shuffled() { if let m = p[k]?.popLast() { r.append(m) }; if p[k]?.isEmpty != false { p[k] = nil } } }; return r
+    }
+    /// Passou de meio minuto numa música de grupo: os outros veem que você ouviu.
+    func ouviu(_ id: String) { if !ligado || !mostra { return }; for x in listas { for i in x.l where i.m.id == id && !i.ouviu.contains(meuId) { muda(["o": "ouvi", "id": x.id, "u": i.id]) } } }
+    @ObservationIgnored private var jaDisse: Set<String> = []
+    @ObservationIgnored private var naVez = ""
+    /// Quando toca uma música que alguém comentou no grupo, o comentário aparece uma vez.
+    private func comentario() {
+        guard Tocador.eu.tocando, let x = Tocador.eu.atual, x.id != naVez else { return }; naVez = x.id
+        for g in listas { for i in g.l where i.m.id == x.id { if let c = g.dito.last(where: { $0.item == i.id && $0.quem != meuId && !jaDisse.contains($0.id) }) { jaDisse.insert(c.id); Recado.eu.diz(chama(c.quem) + ": " + c.t); return } } }
+    }
+
+    // MARK: a conversa entre dois
+    func fala(_ id: String, _ t: String, _ m: Musica? = nil, re: String = "") { var o: [String: Any] = ["o": "fala", "id": id, "t": t, "re": re]; if let m { o["m"] = m.id }; muda(o) }
+    func leu(_ id: String) { if naoLidas(id) > 0 { muda(["o": "leu", "id": id]) } }
     /// Manda uma playlist minha. Com `pode`, o amigo escolhe se guarda no aparelho dele.
     func da(_ m: [Musica], _ n: String, _ msg: String, pra id: String, pode: Bool) { muda(["o": "da", "id": id, "n": n, "msg": msg, "l": m.filter { !$0.deAmigo }.map(\.id), "pode": pode], tr("Sent to \(chama(id))", "Mandei pra \(chama(id))")) }
     func recolhe(_ d: Dada) { muda(["o": "recolhe", "id": d.id]) }
@@ -262,7 +375,7 @@ extension Musica {
     func responde(_ d: Dada, _ sim: Bool) { muda(["o": "responde", "id": d.id, "v": sim]) }
     func guardaAqui(_ d: Dada) { manda(["o": "guarda_dada", "id": d.id]) { Task { await Amigos.eu.renova() } } }
     func viu(_ d: Dada) { if d.nova { muda(["o": "viu", "id": d.id]) } }
-    func estante(de id: String) async throws -> [Musica] { musicas(try await Self.fala(["o": "estante_de", "id": id])["l"]) }
+    func estante(de id: String) async throws -> [Musica] { let l = musicas(try await Self.fala(["o": "estante_de", "id": id])["l"]); estantes[id] = l; return l }
     func pega(_ m: [Musica], de id: String) { muda(["o": "pega", "id": id, "l": m.map(\.id)], tr("Keeping it on this iPhone", "Guardando neste iPhone")) }
     /// O som de uma música de amigo.
     func som(_ x: Musica) -> URL? { Self.porta.isEmpty ? nil : URL(string: Self.porta + "/s/" + x.id) }
@@ -271,14 +384,18 @@ extension Musica {
     nonisolated static func diz(_ e: String) -> String {
         let p = e.replacingOccurrences(of: "O PC do seu amigo", with: "O aparelho do seu amigo").replacingOccurrences(of: "O outro PC", with: "O outro aparelho").replacingOccurrences(of: "deste PC", with: "deste iPhone")
         guard Lingua.en else { return p }
-        return ["A conexão caiu no meio.": "The connection dropped halfway.", "A conexão caiu.": "The connection dropped.", "A conexão parou.": "The connection stalled.", "Aqui só entram músicas suas.": "Only your own songs can go here.", "Esse convite já foi usado ou passou de um dia.": "That invite was already used, or is more than a day old.", "Esse convite é seu: mande pro seu amigo.": "That invite is yours. Send it to your friend.", "Seu amigo ainda não abriu a estante dele.": "Your friend hasn't opened their shelf yet.", "Seu amigo deixou só ouvir.": "Your friend only lets you listen.", "Seu amigo desligou o ouvir junto.": "Your friend turned off listening together.", "Seu amigo recolheu a playlist.": "Your friend took the playlist back.", "Vocês já são amigos aqui.": "You're already friends here.", "Vocês não são mais amigos aqui.": "You're not friends here anymore.", "Acabou o espaço no disco?": "Is this iPhone out of space?", "Esse convite não está inteiro.": "That invite is missing a piece.", "Esse código não vale.": "That code isn't valid.", "Não consegui abrir a conexão com os amigos.": "I couldn't open the connection with your friends.", "O aparelho do seu amigo não está ligado agora.": "Your friend's device isn't on right now.", "O aparelho do seu amigo não respondeu.": "Your friend's device didn't answer.", "O outro aparelho respondeu errado.": "The other device gave a strange answer.", "Essa playlist não está mais aqui.": "That playlist isn't here anymore.", "Os amigos estão desligados.": "Friends are turned off."][p] ?? tr("Something went wrong with that.", p)
+        return ["A conexão caiu no meio.": "The connection dropped halfway.", "A conexão caiu.": "The connection dropped.", "A conexão parou.": "The connection stalled.", "Aqui só entram músicas suas.": "Only your own songs can go here.", "Esse convite já foi usado ou passou de um dia.": "That invite was already used, or is more than a day old.", "Esse convite é seu: mande pro seu amigo.": "That invite is yours. Send it to your friend.", "Seu amigo ainda não abriu a estante dele.": "Your friend hasn't opened their shelf yet.", "Seu amigo deixou só ouvir.": "Your friend only lets you listen.", "Seu amigo desligou o ouvir junto.": "Your friend turned off listening together.", "Seu amigo recolheu a playlist.": "Your friend took the playlist back.", "Vocês já são amigos aqui.": "You're already friends here.", "Vocês não são mais amigos aqui.": "You're not friends here anymore.", "Acabou o espaço no disco?": "Is this iPhone out of space?", "Esse convite não está inteiro.": "That invite is missing a piece.", "Esse código não vale.": "That code isn't valid.", "Não consegui abrir a conexão com os amigos.": "I couldn't open the connection with your friends.", "O aparelho do seu amigo não está ligado agora.": "Your friend's device isn't on right now.", "O aparelho do seu amigo não respondeu.": "Your friend's device didn't answer.", "O outro aparelho respondeu errado.": "The other device gave a strange answer.", "Essa playlist não está mais aqui.": "That playlist isn't here anymore.", "Os amigos estão desligados.": "Friends are turned off.", "Não consegui abrir essa foto.": "I couldn't open that photo."][p] ?? tr("Something went wrong with that.", p)
     }
 
     /// Só pra ver as telas, com amigos inventados.
     func finge(vazio: Bool = false) {
         ligado = true; meuId = "eu"; nome = "Lia"; if vazio { return }; let a = Acervo.eu, m = a.mixes.first.map { a.m($0.l) } ?? [], q = { (n: Int) in m[n % max(1, m.count)] }; if m.count < 12 { return }
-        l = [Amigo(id: "a1", nome: "Theo", visto: 0, vivo: true, agora: Ouvindo(t: q(3).t, a: q(3).a, c: q(3).c, s: 71, d: q(3).s, toca: true)), Amigo(id: "a2", nome: "Nina", visto: Date.now.timeIntervalSince1970 - 5400, vivo: false, agora: nil)]
-        listas = [ListaJunto(id: "l1", n: "Road trip", com: ["a1"], l: (0..<6).map { ItemJunto(id: "u\($0)", quem: $0 % 2 == 0 ? "eu" : "a1", m: q($0 + 2)) })]; empresta = true; estante = true
+        let ja = Date.now.timeIntervalSince1970
+        l = [Amigo(id: "a1", nome: "Theo", visto: 0, vivo: true, agora: Ouvindo(t: q(3).t, a: q(3).a, c: q(3).c, s: 71, d: q(3).s, toca: true), gostaAl: (0..<5).map { q($0 * 2) }, gostaMu: (0..<9).map(q), gostaAr: m.map(\.p)), Amigo(id: "a2", nome: "Nina", visto: ja - 5400, vivo: false, agora: nil, ult: q(7), ultEm: ja - 5400, gostaMu: (4..<11).map(q), gostaAr: m.map(\.p))]
+        let itens = (0..<8).map { n in ItemJunto(id: "u\(n)", quem: ["eu", "a1", "a2"][n % 3], m: q(n + 2), em: ja - Double(n * 4000), tema: n > 5 ? "t1" : "", votos: n == 2 ? 1 : 0, precisa: 2, ouviu: n % 2 == 0 ? ["a1", "a2"] : []) }
+        listas = [ListaJunto(id: "l1", n: "Road trip", com: ["a1", "a2"], l: itens, gente: [Pessoa(id: "eu", nome: "Lia"), Pessoa(id: "a1", nome: "Theo"), Pessoa(id: "a2", nome: "Nina")], vi: ja - 6000, temas: [Tema(id: "t1", n: "Songs for a rainy day", quem: "a1", em: ja - 9000, ate: ja + 300000)], tema: "t1", dito: [Comentario(id: "c1", item: "u1", quem: "a2", t: "This one on the coast road", em: ja - 900)])]; empresta = true; estante = true
+        conversa = [Msg(id: "m1", com: "a1", meu: true, t: "", re: "", em: ja - 90000, lida: true, foi: true, m: q(5)), Msg(id: "m2", com: "a1", meu: true, t: "Thought of you", re: "", em: ja - 89990, lida: true, foi: true, m: nil), Msg(id: "m3", com: "a1", meu: false, t: "I hadn't heard it in years", re: "m1", em: ja - 80000, lida: true, foi: true, m: nil), Msg(id: "m4", com: "a1", meu: false, t: "Same mood", re: "", em: ja - 600, lida: false, foi: true, m: q(8))]
+        feed = [Nota(quem: "a2", k: "pos", t: q(4).t, lista: "l1", n: 2, em: ja - 3000)]; estantes["a1"] = Array(a.musicas.prefix(60))
         ganhei = [Dada(id: "d1", n: "Songs for the rain", msg: "Start with the third one", quem: "a2", pode: true, nova: true, pede: true, chegou: true, em: Date.now.timeIntervalSince1970 - 9000, l: (4..<11).map(q), tem: 0)]
     }
 }

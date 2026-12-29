@@ -14,7 +14,7 @@ import SwiftUI
     }
     var body: some Scene {
         WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(.dark).tint(.white).font(.geist(16)) }
-            .onChange(of: fase) { _, f in if f == .background { Livros.eu.salva(); Amigos.eu.segura(true) }; if f == .active { Amigos.eu.segura(false) }; if f == .active, Casa.pronta { Ligados.eu.religa(); Espelho.eu.conta(); Amigos.eu.acorda(); Task { await Acervo.eu.voltou(); await Perfil.eu.acerta(); Prontas.eu.roda(); Espaco.confere() } } }
+            .onChange(of: fase) { _, f in if f == .background { Livros.eu.salva(); Amigos.eu.segura(true) }; if f == .active { Amigos.eu.segura(false); Amigos.eu.acorda() }; if f == .active, Casa.pronta { Ligados.eu.religa(); Espelho.eu.conta(); Task { await Acervo.eu.voltou(); await Perfil.eu.acerta(); Prontas.eu.roda(); Espaco.confere() } } }
     }
 }
 
@@ -121,7 +121,7 @@ struct Destino: View {
         case .lista(let i): if let p = a.playlists.first(where: { $0.id == i }) { PaginaPlaylist(p: p) } else { Sumiu() }
         case .favoritas: PaginaLista(titulo: tr("Favorite songs", "Favoritas"), sub: tr("Everything you gave a heart", "Tudo que ganhou um coração"), l: a.m(a.ordemFav.reversed()), coracao: true)
         case .playlists: TodasPlaylists(); case .artistas: TodosArtistas(); case .albuns: TodosAlbuns(); case .musicas: TodasMusicas(); case .generos: TodosGeneros(); case .baixadas: Baixadas(); case .ajustes: Ajustes(); case .comprar: ComprarDepois(); case .livros: PaginaLivros(); case .livro(let i): PaginaLivro(id: i); case .livrosServidor: PaginaServidor(); case .faxina: Faxina(); case .mes: PaginaMes(); case .eq: PaginaEq()
-        case .amigos: PaginaAmigos(); case .estante(let i): PaginaEstante(id: i); case .listaJunto(let i): PaginaListaJunto(id: i); case .dada(let i): PaginaDada(id: i); case .escondidas: PaginaEscondidas()
+        case .amigos: PaginaAmigos(); case .amigosAjustes: PaginaAmigosAjustes(); case .amigo(let i): PaginaAmigo(id: i); case .conversa(let i): PaginaConversa(id: i); case .dele(let i, let k): PaginaDele(id: i, k: k); case .estante(let i): PaginaEstante(id: i); case .listaJunto(let i): PaginaListaJunto(id: i); case .dada(let i): PaginaDada(id: i); case .escondidas: PaginaEscondidas()
         case .versoes(let i): if let x = a.porId[i] { PaginaVersoes(x: x) } else { Sumiu() }
         case .descanso: PaginaDescanso(); case .ajuste(let q): PaginaAjuste(q: q)
         case .adicionadas: GradeAlbuns(titulo: tr("Recently added", "Chegaram há pouco"), l: a.novidades(200))
@@ -164,6 +164,7 @@ struct Entrada: View {
         guard let m = a.mixes.first else { return }; let l = a.m(m.l), n = l.firstIndex { q == "lossless" ? !$0.at && $0.bi > 0 : $0.at } ?? 0; Tocador.eu.finge(l, n)
         switch q {
         case "amigos", "amigosvazio": Amigos.eu.finge(vazio: q == "amigosvazio"); c.aba = .biblioteca; c.vai(.amigos)
+        case "amigo": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.amigo("a1")); case "conversa": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.conversa("a1")); case "estante": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.estante("a1")); case "dele": Amigos.eu.finge(); c.aba = .biblioteca; if let x = Amigos.eu.estantes["a1"]?.first(where: { !$0.al.isEmpty }) { c.vai(.dele("a1", "al:" + x.a + "|" + x.al)) }
         case "listajunto": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.listaJunto("l1")); case "dada": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.dada("d1"))
         case "servidor": Livros.eu.finge(abre: false); Servidor.eu.finge(); c.aba = .biblioteca; c.vai(.livrosServidor); case "baixadas": Baixados.eu.finge(l.prefix(9).map(\.id)); c.aba = .biblioteca; c.vai(.baixadas)
         case "ajsom": c.vai(.ajuste(.som)); case "ajcapas": c.vai(.ajuste(.capas)); case "ajespaco": Baixados.eu.finge(l.prefix(9).map(\.id)); c.vai(.ajuste(.espaco)); case "ajservidor": c.vai(.ajuste(.servidor)); case "ajgeral": c.vai(.ajuste(.geral))

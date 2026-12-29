@@ -12,41 +12,49 @@ struct PaginaAmigos: View {
     @State private var recebi = false
     @State private var convite: Convite?
     @State private var fazendo = false
-    @State private var desfaz: Amigo?
-    @State private var manda: Amigo?
-    @State private var nova: Amigo?
-    @State private var nome = ""
+    @State private var nova = false
+    /// O que aconteceu enquanto o app estava fechado: fica na tela até a pessoa sair dela.
+    @State private var vi = -1.0
     var body: some View {
         let g = Amigos.eu
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if !g.erro.isEmpty, !g.ligado { Vazio(ic: "users", t: g.erro).frame(minHeight: 260); Largo(ic: "arrow-clockwise", t: tr("Try again", "Tentar de novo")) { Task { await g.liga() } }.padding(.horizontal, margem) }
                 else if !g.ligado { ProgressView().frame(maxWidth: .infinity).padding(.top, 180) }
-                else {
-                    if g.l.isEmpty { comeco } else { ForEach(g.l) { a in CartaoAmigo(a: a, desfaz: { desfaz = a }, manda: { manda = a }, nova: { nome = ""; nova = a }) }; if !g.com.isEmpty { meOuvem } }
-                    ForEach(g.espera, id: \.self) { i in Esperando { g.larga(espera: i) } }
-                    HStack(spacing: 12) { Largo(ic: "link-simple", t: fazendo ? tr("Creating", "Criando") : tr("Invite", "Convidar"), cheio: g.l.isEmpty) { chama() }.disabled(fazendo); Largo(ic: "users", t: tr("I got an invite", "Recebi um convite")) { recebi = true } }.padding(.horizontal, margem).padding(.top, 2)
-                    if !g.ganhei.isEmpty { Cabeca(t: tr("Sent to you", "Mandaram pra você")).padding(.top, 14); ForEach(g.ganhei) { LinhaDada(d: $0, minha: false) } }
-                    if !g.listas.isEmpty { Cabeca(t: tr("Made together", "Feitas a dois")).padding(.top, 14); ForEach(g.listas) { LinhaLista(x: $0) } }
-                    if !g.dei.isEmpty { Cabeca(t: tr("Sent by you", "Você mandou")).padding(.top, 14); ForEach(g.dei) { LinhaDada(d: $0, minha: true) } }
-                    if !g.l.isEmpty { regras.padding(.top, 14) }
-                }
+                else { tudo }
             }.padding(.top, 8).padding(.bottom, 28)
         }.navigationTitle(tr("Friends", "Amigos")).navigationBarTitleDisplayMode(.inline).naCorDeAgora()
+        .toolbar { if g.ligado, !g.l.isEmpty { ToolbarItemGroup(placement: .topBarTrailing) {
+            Menu { Button { chama() } label: { Label { Text(tr("Invite a friend", "Convidar um amigo")) } icon: { Image("link-simple") } }; Button { recebi = true } label: { Label { Text(tr("I got an invite", "Recebi um convite")) } icon: { Image("users") } }; Button { nova = true } label: { Label { Text(tr("New playlist together", "Playlist nova juntos")) } icon: { Image("playlist") } } } label: { Ic("plus", 20) }.tint(.white).accessibilityLabel(tr("Add", "Pôr"))
+            NavigationLink(value: Rota.amigosAjustes) { Ic("sliders-horizontal", 20) }.tint(.white).accessibilityLabel(tr("What they can do", "O que eles podem"))
+        } } }
         .onAppear { if !Caminho.eu.convite.isEmpty { recebi = true } }.onChange(of: Caminho.eu.convite) { _, v in if !v.isEmpty { recebi = true } }
-        .task { await g.liga(); await g.renova() }.refreshable { g.acorda(); try? await Task.sleep(for: .seconds(1)); await g.renova() }
-        .sheet(item: $convite) { Convida(c: $0) }.sheet(isPresented: $recebi) { Recebe() }.sheet(item: $manda) { MandaPlaylist(a: $0) }
-        .alert(tr("New playlist with \(nova?.nome ?? "")", "Playlist nova com \(nova?.nome ?? "")"), isPresented: Binding(get: { nova != nil }, set: { if !$0 { nova = nil } }), presenting: nova) { a in
-            TextField(tr("Name", "Nome"), text: $nome); Button(tr("Create", "Criar")) { let n = nome.trimmingCharacters(in: .whitespaces); if !n.isEmpty { Task { if let i = await g.novaLista(n, com: a.id, []) { Caminho.eu.vai(.listaJunto(i)) } } } }; Button(tr("Cancel", "Cancelar"), role: .cancel) {}
-        }
-        .confirmationDialog(tr("End your friendship with \(desfaz?.nome ?? "")?", "Desfazer a amizade com \(desfaz?.nome ?? "")?"), isPresented: Binding(get: { desfaz != nil }, set: { if !$0 { desfaz = nil } }), titleVisibility: .visible, presenting: desfaz) { a in Button(tr("End friendship", "Desfazer a amizade"), role: .destructive) { g.desfaz(a.id) } } message: { _ in Text(tr("The playlists you sent each other disappear from both devices.", "As playlists que um mandou pro outro somem dos dois aparelhos.")) }
+        .task { await g.liga(); await g.renova(); if vi < 0 { vi = g.feedVi } }.refreshable { g.acorda(); try? await Task.sleep(for: .seconds(1)); await g.renova() }
+        .onDisappear { if let u = g.feed.map(\.em).max() { g.viuFeed(u) }; vi = -1 }
+        .sheet(item: $convite) { Convida(c: $0) }.sheet(isPresented: $recebi) { Recebe() }.sheet(isPresented: $nova) { NovaLista(com: []) }
     }
-    private func chama() { fazendo = true; Task { if let v = await Amigos.eu.convite() { convite = Convite(v: v) }; fazendo = false } }
+    private func chama() { if fazendo { return }; fazendo = true; Task { if let v = await Amigos.eu.convite() { convite = Convite(v: v) }; fazendo = false } }
+    @ViewBuilder private var tudo: some View {
+        let g = Amigos.eu, tocando = g.l.filter { $0.agora != nil }, resto = g.l.filter { $0.agora == nil }, notas = vi < 0 ? [] : Array(g.feed.filter { $0.em > vi }.suffix(5).reversed())
+        if let c = g.chamado { Chamado(quem: c.quem, n: c.n) }
+        if g.l.isEmpty { comeco } else {
+            ForEach(tocando) { AgoraDele(a: $0) }
+            if !g.com.isEmpty { meOuvem }
+            if !notas.isEmpty { VStack(alignment: .leading, spacing: 0) { Cabeca(t: tr("While you were away", "Enquanto você estava fora")).padding(.bottom, 6); ForEach(notas) { LinhaNota(n: $0) } }.padding(.top, 6) }
+            ForEach(resto) { LinhaAmigo(a: $0) }
+        }
+        ForEach(g.espera, id: \.self) { i in Esperando { g.larga(espera: i) } }
+        if g.l.isEmpty { HStack(spacing: 12) { Largo(ic: "link-simple", t: fazendo ? tr("Creating", "Criando") : tr("Invite", "Convidar"), cheio: true) { chama() }.disabled(fazendo); Largo(ic: "users", t: tr("I got an invite", "Recebi um convite")) { recebi = true } }.padding(.horizontal, margem).padding(.top, 2) }
+        if !g.ganhei.isEmpty { Cabeca(t: tr("Sent to you", "Mandaram pra você")).padding(.top, 14); ForEach(g.ganhei) { LinhaDada(d: $0, minha: false) } }
+        if !g.listas.isEmpty { Cabeca(t: tr("Playlists together", "Playlists juntos")).padding(.top, 14); ForEach(g.listas) { LinhaLista(x: $0) } }
+        else if !g.l.isEmpty { Largo(ic: "playlist", t: tr("New playlist together", "Playlist nova juntos")) { nova = true }.padding(.horizontal, margem).padding(.top, 10) }
+        if !g.dei.isEmpty { Cabeca(t: tr("Sent by you", "Você mandou")).padding(.top, 14); ForEach(g.dei) { LinhaDada(d: $0, minha: true) } }
+    }
     private var comeco: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(tr("Listen together with a friend", "Ouça junto com um amigo")).font(.geist(26, 700)).tracking(-0.5)
+            Text(tr("Music with your friends", "Música com os seus amigos")).font(.geist(26, 700)).tracking(-0.5)
             ponto("headphones", tr("Same song, same second", "A mesma música, no mesmo segundo"), tr("Either of you can pause, skip or add to the queue.", "Qualquer um pausa, pula ou põe na fila."))
-            ponto("playlist", tr("Playlists for two", "Playlists a dois"), tr("Each one adds their own songs, and both can play them.", "Cada um põe as suas, e os dois ouvem tudo."))
+            ponto("playlist", tr("Playlists together", "Playlists juntos"), tr("Each one adds their own songs, and everyone can play them.", "Cada um põe as suas, e todos ouvem tudo."))
             ponto("link-simple", tr("Straight from one to the other", "Direto de um pro outro"), tr("Encrypted, with no account and no company in the middle.", "Cifrado, sem conta e sem empresa no meio."))
         }.padding(.horizontal, margem).padding(.top, 18).padding(.bottom, 12)
     }
@@ -55,6 +63,10 @@ struct PaginaAmigos: View {
         let g = Amigos.eu, n = g.com.map(g.chama).joined(separator: ", ")
         return HStack(spacing: 12) { Ic("headphones", 20); Text(tr("\(n) listening with you", "\(n) ouvindo com você")).font(.geist(15, 550)).lineLimit(2); Spacer(); Button(tr("End", "Encerrar")) { g.encerra() }.font(.geist(14.5, 600)).padding(.horizontal, 14).frame(height: 36).background(.white.opacity(0.16), in: .capsule).buttonStyle(Toque()) }.padding(.horizontal, 16).padding(.vertical, 12).background(Color.chapa, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).padding(.horizontal, margem)
     }
+}
+/// O que os amigos podem fazer com o que é seu.
+struct PaginaAmigosAjustes: View {
+    var body: some View { ScrollView { regras.padding(.top, 14).padding(.bottom, 28) }.navigationTitle(tr("Friends", "Amigos")).navigationBarTitleDisplayMode(.inline).naCorDeAgora() }
     private var regras: some View {
         let g = Amigos.eu
         return VStack(alignment: .leading, spacing: 0) {
@@ -70,49 +82,68 @@ struct PaginaAmigos: View {
     }
     private func chave(_ t: String, _ v: Bool, _ f: @escaping (Bool) -> Void) -> some View { Toggle(t, isOn: Binding(get: { v }, set: f)).tint(.green).padding(.horizontal, 16).frame(height: 52) }
 }
-
-/// Um amigo: o que ele ouve agora e o que dá pra fazer.
-private struct CartaoAmigo: View {
-    let a: Amigo, desfaz, manda, nova: () -> Void
+/// Um amigo ouvindo agora: a capa grande, a música andando e o botão de entrar.
+private struct AgoraDele: View {
+    let a: Amigo
     var body: some View {
-        let g = Amigos.eu, aqui = g.junto == a.id
+        let g = Amigos.eu, aqui = g.junto == a.id, x = a.agora
         VStack(spacing: 14) {
-            HStack(spacing: 14) {
-                if let x = a.agora { Capa(c: x.c, lado: 58, raio: 9) } else { Inicial(c: String(a.nome.prefix(1)), lado: 58) }
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 7) { Text(a.nome).font(.geist(17, 650)).lineLimit(1); if a.vivo { Circle().fill(Color(hex: "#7ddc9a")).frame(width: 7, height: 7).accessibilityLabel(tr("Online", "Ligado agora")) } }
-                    if let x = a.agora { Text(x.t).font(.geist(14.5, 500)).foregroundStyle(.white.opacity(0.9)).lineLimit(1); Text(x.toca ? x.a : tr("Paused", "Pausado") + ", " + x.a).font(.geist(13)).foregroundStyle(Color.t2).lineLimit(1) }
-                    else { Text(a.vivo ? tr("Nothing playing", "Nada tocando") : a.visto > 0 ? tr("Last seen \(haQuanto(a.visto))", "Visto \(haQuanto(a.visto))") : tr("Hasn't connected yet", "Ainda não se conectou")).font(.geist(14)).foregroundStyle(Color.t2).lineLimit(1) }
-                }
-                Spacer(minLength: 0)
-                Menu {
-                    Section { Button(action: manda) { Label { Text(tr("Send a playlist", "Mandar uma playlist")) } icon: { Image("export") } }; Button(action: nova) { Label { Text(tr("New playlist for two", "Playlist nova a dois")) } icon: { Image("playlist") } } }
-                    Button(role: .destructive, action: desfaz) { Label { Text(tr("End friendship", "Desfazer a amizade")) } icon: { Image("user") } }
-                } label: { Ic("dots-three", 24).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.accessibilityLabel(tr("More", "Mais"))
+            Button { Caminho.eu.vai(.amigo(a.id)) } label: { HStack(spacing: 16) {
+                Capa(c: x?.c ?? "", lado: 104, raio: 11)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) { Cara(id: a.id, lado: 24); Text(a.nome).font(.geist(14.5, 600)).foregroundStyle(.white.opacity(0.85)).lineLimit(1) }.padding(.bottom, 4)
+                    Text(x?.t ?? "").font(.geist(18, 650)).lineLimit(2).multilineTextAlignment(.leading); Text((x?.toca == true ? "" : tr("Paused, ", "Pausado, ")) + (x?.a ?? "")).font(.geist(14.5)).foregroundStyle(Color.t2).lineLimit(1)
+                }; Spacer(minLength: 0)
+            }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.985))
+            if let x, x.d > 0 { TimelineView(.periodic(from: .now, by: 1)) { _ in GeometryReader { q in ZStack(alignment: .leading) { Capsule().fill(.white.opacity(0.16)); Capsule().fill(.white.opacity(0.8)).frame(width: q.size.width * min(1, x.seg / x.d)) } }.frame(height: 3) } }
+            HStack(spacing: 10) {
+                if aqui { Largo(ic: "x", t: tr("Leave", "Sair"), alto: 42) { g.sai() } } else if a.junto { Largo(ic: "headphones", t: g.entrando == a.id ? tr("Joining", "Entrando") : tr("Listen along", "Ouvir junto"), cheio: true, alto: 42) { Task { await g.entra(a) } }.disabled(g.entrando != nil) }
+                Largo(ic: "chat-centered-dots", t: tr("Chat", "Conversa"), alto: 42) { Caminho.eu.vai(.conversa(a.id)) }.overlay(alignment: .topTrailing) { if g.naoLidas(a.id) > 0 { Circle().fill(.white).frame(width: 9, height: 9).padding(8) } }
             }
-            if let x = a.agora, x.d > 0 { TimelineView(.periodic(from: .now, by: 1)) { _ in GeometryReader { q in ZStack(alignment: .leading) { Capsule().fill(.white.opacity(0.16)); Capsule().fill(.white.opacity(0.8)).frame(width: q.size.width * min(1, x.seg / x.d)) } }.frame(height: 3) } }
-            if aqui || a.vivo {
-                if aqui || a.junto || a.estante {
-                    HStack(spacing: 10) {
-                        if aqui { Largo(ic: "x", t: tr("Leave", "Sair"), alto: 42) { g.sai() } }
-                        else if a.junto { Largo(ic: "headphones", t: g.entrando == a.id ? tr("Joining", "Entrando") : tr("Listen along", "Ouvir junto"), cheio: a.agora != nil, alto: 42) { Task { await g.entra(a) } }.disabled(g.entrando != nil) }
-                        if a.estante { Largo(ic: "vinyl-record", t: tr("Library", "Biblioteca"), alto: 42) { Caminho.eu.vai(.estante(a.id)) }.disabled(!a.vivo).opacity(a.vivo ? 1 : 0.45) }
-                    }
-                }
-                if !aqui, !a.junto || !a.estante { nota(a.junto ? tr("\(a.nome) keeps the library private.", "\(a.nome) deixa a biblioteca fechada.") : a.estante ? tr("\(a.nome) turned listening along off.", "\(a.nome) desligou o ouvir junto.") : tr("\(a.nome) turned listening along and the library off.", "\(a.nome) desligou o ouvir junto e a biblioteca.")) }
-            } else { nota(tr("Overtone is closed on their device. Listening along and the library come back when they open it.", "O Overtone está fechado no aparelho dele. Ouvir junto e a biblioteca voltam quando ele abrir.")) }
-        }.padding(16).background(Color.chapa, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, margem)
+        }.padding(16).background(Color.chapa, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).padding(.horizontal, margem)
     }
-    private func nota(_ t: String) -> some View { Text(t).font(.geist(13.5)).foregroundStyle(Color.t2).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading) }
+}
+/// Um amigo que não está ouvindo nada agora: a última que ele ouviu.
+private struct LinhaAmigo: View {
+    let a: Amigo
+    var body: some View {
+        let n = Amigos.eu.naoLidas(a.id)
+        NavigationLink(value: Rota.amigo(a.id)) { HStack(spacing: 14) {
+            Cara(id: a.id, lado: 52).overlay(alignment: .bottomTrailing) { if a.vivo { Circle().fill(Color(hex: "#7ddc9a")).frame(width: 11, height: 11).overlay { Circle().stroke(.black.opacity(0.5), lineWidth: 2) }.accessibilityLabel(tr("Online", "Ligado agora")) } }
+            VStack(alignment: .leading, spacing: 3) { Text(a.nome).font(.geist(16.5, 600)).lineLimit(1); if a.nega { Text(tr("Needs a new invite", "Precisa de um convite novo")).font(.geist(14)).foregroundStyle(Color.t2) } else { EstadoAmigo(a: a) } }
+            Spacer(minLength: 0); if n > 0 { Button { Caminho.eu.vai(.conversa(a.id)) } label: { Text("\(n)").font(.geist(13, 700)).foregroundStyle(.black.opacity(0.85)).frame(minWidth: 24, minHeight: 24).background(.white, in: .capsule) }.accessibilityLabel(tr("\(n) new messages", "\(n) mensagens novas")) }
+            else if let u = a.ult { Capa(c: u.c, lado: 40, raio: 6) }
+        }.contentShape(Rectangle()).padding(.horizontal, margem).padding(.vertical, 2) }.buttonStyle(Toque(escala: 0.985))
+    }
+}
+private struct LinhaNota: View {
+    let n: Nota
+    var body: some View {
+        let g = Amigos.eu, l = g.listas.first { $0.id == n.lista }?.n ?? ""
+        let t = n.k == "playlist" ? tr("made you a playlist: \(n.t)", "fez uma playlist pra você: \(n.t)") : n.k == "grupo" ? tr("added you to \(l)", "chamou você pra \(l)") : n.k == "pos" ? (n.n > 1 ? tr("added \(n.n) songs to \(l)", "pôs \(n.n) músicas em \(l)") : tr("added \(n.t) to \(l)", "pôs \(n.t) em \(l)")) : tr("in \(l): \(n.t)", "em \(l): \(n.t)")
+        Button { if !l.isEmpty { Caminho.eu.vai(.listaJunto(n.lista)) } } label: { HStack(spacing: 12) { Cara(id: n.quem, lado: 32); (Text(g.chama(n.quem)).fontWeight(.semibold) + Text(" " + t).foregroundStyle(Color.t2)).font(.geist(14.5)).lineLimit(2).multilineTextAlignment(.leading); Spacer(minLength: 6); Text(haQuanto(n.em)).font(.geist(12.5)).foregroundStyle(Color.t2) }.padding(.horizontal, margem).padding(.vertical, 7).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.985))
+    }
+}
+/// Alguém tocou uma playlist do grupo e chamou.
+private struct Chamado: View {
+    let quem, n: String
+    var body: some View { HStack(spacing: 14) { Cara(id: quem, lado: 44); Text(tr("\(Amigos.eu.chama(quem)) is playing \(n)", "\(Amigos.eu.chama(quem)) está ouvindo \(n)")).font(.geist(15.5, 600)).lineLimit(2); Spacer(minLength: 0); Button(tr("Join", "Entrar")) { Amigos.eu.atende() }.font(.geist(14.5, 600)).foregroundStyle(.black.opacity(0.88)).padding(.horizontal, 16).frame(height: 38).background(.white, in: .capsule).buttonStyle(Toque()); Button { Amigos.eu.chamado = nil } label: { Ic("x", 14).frame(width: 30, height: 38) }.accessibilityLabel(tr("Dismiss", "Dispensar")) }.padding(14).background(Color.chapa, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, margem) }
 }
 /// Um convite aceito que ainda espera o amigo abrir o app.
 private struct Esperando: View {
     let larga: () -> Void
     var body: some View { HStack(spacing: 14) { Ic("link-simple", 22).frame(width: 44, height: 44).background(.white.opacity(0.08), in: .circle); VStack(alignment: .leading, spacing: 3) { Text(tr("Waiting for your friend", "Esperando o seu amigo")).font(.geist(16, 600)); Text(tr("You connect when you both have Overtone open.", "Vocês se ligam quando os dois abrirem o Overtone.")).font(.geist(13.5)).foregroundStyle(Color.t2).fixedSize(horizontal: false, vertical: true) }; Spacer(minLength: 0); Button(tr("Cancel", "Cancelar"), action: larga).font(.geist(14.5, 600)).buttonStyle(Toque()) }.padding(16).background(Color.chapa, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).padding(.horizontal, margem) }
 }
-private struct LinhaLista: View {
+struct LinhaLista: View {
     let x: ListaJunto
-    var body: some View { NavigationLink(value: Rota.listaJunto(x.id)) { Uma(l: x.l.map(\.m), t: x.n, s: tr("With \(x.com.map(Amigos.eu.chama).joined(separator: ", "))", "Com \(x.com.map(Amigos.eu.chama).joined(separator: ", "))") + ", " + (x.l.count == 1 ? tr("1 song", "1 música") : tr("\(x.l.count) songs", "\(x.l.count) músicas"))) }.buttonStyle(Toque(escala: 0.985)) }
+    var body: some View {
+        let g = Amigos.eu, n = x.novas(g.meuId).count
+        NavigationLink(value: Rota.listaJunto(x.id)) { HStack(spacing: 14) {
+            if x.foto.isEmpty { Mosaico(l: x.l.map(\.m), lado: 60) } else { Capa(c: "am:" + x.foto, lado: 60, raio: 8) }
+            VStack(alignment: .leading, spacing: 5) { Text(x.n).font(.geist(16.5, 600)).lineLimit(1); HStack(spacing: 8) { Caras(ids: x.gente.map(\.id).filter { $0 != g.meuId }, lado: 20); Text(n > 0 ? (n == 1 ? tr("1 new", "1 nova") : tr("\(n) new", "\(n) novas")) : x.l.count == 1 ? tr("1 song", "1 música") : tr("\(x.l.count) songs", "\(x.l.count) músicas")).font(.geist(13.5, n > 0 ? 600 : 400)).foregroundStyle(n > 0 ? .white : Color.t2) } }
+            Spacer(minLength: 0); Ic("caret-right", 13).foregroundStyle(Color.t3)
+        }.contentShape(Rectangle()).padding(.horizontal, margem) }.buttonStyle(Toque(escala: 0.985))
+    }
 }
 private struct LinhaDada: View {
     let d: Dada, minha: Bool
@@ -130,13 +161,13 @@ private struct Uma: View {
 struct Convite: Identifiable { let v: String; var id: String { v }
     var texto: String { tr("Join me on Overtone. Copy this message, open Friends in Overtone and choose \"I got an invite\":\n\(v)", "Vem ouvir comigo no Overtone. Copie esta mensagem, abra Amigos no Overtone e escolha \"Recebi um convite\":\n\(v)") }
 }
-private struct Convida: View {
-    let c: Convite
+struct Convida: View {
+    let c: Convite; var grupo = false
     @Environment(\.dismiss) private var fecha
     @State private var copiou = false
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(tr("Your invite is ready", "O convite está pronto")).font(.geist(22, 700)); Text(tr("Send it to one person. It works once, for one day. You connect when you both have Overtone open.", "Mande pra uma pessoa. Ele vale uma vez, por um dia. Vocês se ligam quando os dois estiverem com o Overtone aberto.")).font(.geist(15)).foregroundStyle(Color.t2).fixedSize(horizontal: false, vertical: true)
+            Text(tr("Your invite is ready", "O convite está pronto")).font(.geist(22, 700)); Text(grupo ? tr("Anyone who opens it within a day joins this playlist and becomes your friend here.", "Quem abrir em até um dia entra nesta playlist e vira seu amigo aqui.") : tr("Send it to one person. It works once, for one day. You connect when you both have Overtone open.", "Mande pra uma pessoa. Ele vale uma vez, por um dia. Vocês se ligam quando os dois estiverem com o Overtone aberto.")).font(.geist(15)).foregroundStyle(Color.t2).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             ShareLink(item: c.texto) { HStack(spacing: 8) { Ic("export", 18); Text(tr("Send invite", "Mandar o convite")).font(.geist(16.5, 600)) }.foregroundStyle(.black.opacity(0.88)).frame(maxWidth: .infinity).frame(height: 50).background(.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous)) }.buttonStyle(Toque(escala: 0.97))
             Largo(ic: copiou ? "check" : "link-simple", t: copiou ? tr("Copied", "Copiado") : tr("Copy", "Copiar"), alto: 50) { UIPasteboard.general.setItems([["public.utf8-plain-text": c.texto]], options: [.expirationDate: Date.now.addingTimeInterval(86400)]); copiou = true }
@@ -194,28 +225,6 @@ struct FolhaNaCor: ViewModifier {
     func body(content: Content) -> some View { let c = Tocador.eu.atual?.c ?? "", t = c.isEmpty ? Cores.eu.tom[Caminho.eu.aba] ?? Tom() : tom ?? Capas.eu.tomJa(c); content.task(id: c) { tom = c.isEmpty ? nil : await Capas.eu.tom(c) }.presentationBackground { LinearGradient(colors: [t.fundo, t.baixo], startPoint: .top, endPoint: .bottom).ignoresSafeArea() }.foregroundStyle(.white) }
 }
 
-/// Uma playlist feita a dois.
-struct PaginaListaJunto: View {
-    let id: String
-    @State private var apaga = false
-    @State private var escolhe = false
-    var body: some View {
-        let g = Amigos.eu
-        if let x = g.listas.first(where: { $0.id == id }) {
-            let l = x.l.map(\.m)
-            ScrollView {
-                VStack(spacing: 16) { Mosaico(l: l, lado: 200).shadow(color: .black.opacity(0.35), radius: 22, y: 12); VStack(spacing: 4) { Text(x.n).font(.geist(22, 700)).multilineTextAlignment(.center); Text([tr("With \(x.com.map(g.chama).joined(separator: ", "))", "Com \(x.com.map(g.chama).joined(separator: ", "))"), l.isEmpty ? "" : quanto(l)].filter { !$0.isEmpty }.joined(separator: " · ")).font(.geist(15)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
-                    HStack(spacing: 12) { Largo(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: x.n) }.disabled(l.isEmpty).opacity(l.isEmpty ? 0.5 : 1); Largo(ic: "plus", t: tr("Add songs", "Pôr músicas")) { escolhe = true } } }.padding(.horizontal, margem).padding(.top, 12).padding(.bottom, 18)
-                if l.isEmpty { Text(tr("Add the first ones. Your friend sees them right away.", "Ponha as primeiras. O seu amigo vê na hora.")).font(.geist(15)).foregroundStyle(Color.t2).multilineTextAlignment(.center).padding(30) }
-                LazyVStack(spacing: 0) { ForEach(Array(x.l.enumerated()), id: \.element.id) { i, o in if i > 0 { Traco() }; Linha(x: o.m, sub: o.m.a + " · " + g.chama(o.quem)) { Tocador.eu.toca(l, i, de: x.n) }.swipeTira(o.quem == g.meuId ? { g.tira(o.id, de: x.id) } : nil) } }.padding(.horizontal, margem).padding(.bottom, 24)
-            }.naCor(l.first?.c ?? "").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu { Button(role: .destructive) { apaga = true } label: { Label { Text(tr("Remove from this iPhone", "Tirar deste iPhone")) } icon: { Image("trash") } } } label: { Ic("dots-three", 22) }.tint(.white).accessibilityLabel(tr("More", "Mais")) } }
-            .confirmationDialog(tr("Remove \(x.n)? Your friend keeps their copy.", "Tirar \(x.n)? O seu amigo continua com a dele."), isPresented: $apaga, titleVisibility: .visible) { Button(tr("Remove", "Tirar"), role: .destructive) { _ = Caminho.eu.pilhas[Caminho.eu.aba]?.popLast(); g.apaga(x) } }
-            .sheet(isPresented: $escolhe) { EscolheMusicas { g.poe($0, em: x) } }
-        } else { Sumiu() }
-    }
-}
-extension View { @ViewBuilder func swipeTira(_ f: (() -> Void)?) -> some View { if let f { contextMenu { Button(role: .destructive, action: f) { Label { Text(tr("Remove from playlist", "Tirar da playlist")) } icon: { Image("minus-circle") } } } } else { self } } }
 
 /// Procurar e marcar várias músicas de uma vez.
 struct EscolheMusicas: View {
@@ -258,23 +267,6 @@ struct PaginaDada: View {
     }
 }
 
-/// A biblioteca de um amigo, quando ele deixa.
-struct PaginaEstante: View {
-    let id: String
-    @State private var l: [Musica]?
-    @State private var erro = ""
-    @State private var q = ""
-    var body: some View {
-        let g = Amigos.eu, n = g.chama(id), v = (l ?? []).filter { q.isEmpty || ($0.t + " " + $0.a + " " + $0.al).localizedStandardContains(q) }
-        ScrollView {
-            if !erro.isEmpty { Vazio(ic: "users", t: erro).padding(.top, 90) } else if l == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 180) } else {
-                VStack(spacing: 12) { Dupla { Tocador.eu.toca(v, de: n) } mistura: { Tocador.eu.mistura(v, de: n) }.disabled(v.isEmpty); Text(quanto(v)).font(.geist(14)).foregroundStyle(Color.t2).frame(maxWidth: .infinity, alignment: .leading) }.padding(.horizontal, margem).padding(.top, 8)
-                LazyVStack(spacing: 0) { ForEach(Array(v.enumerated()), id: \.element.id) { i, x in if i > 0 { Traco() }; Linha(x: x) { Tocador.eu.toca(v, i, de: n) } } }.padding(.horizontal, margem).padding(.bottom, 24)
-            }
-        }.navigationTitle(tr("\(n)'s library", "Biblioteca de \(n)")).navigationBarTitleDisplayMode(.inline).searchable(text: $q, prompt: tr("Find in it", "Achar nela")).naCorDeAgora()
-        .task { if l == nil { do { l = try await g.estante(de: id).sorted { ($0.a, $0.al, $0.t) < ($1.a, $1.al, $1.t) } } catch { erro = Casa.motivo(error) } } }
-    }
-}
 /// O que os amigos não veem.
 struct PaginaEscondidas: View {
     var body: some View {

@@ -59,8 +59,8 @@ class Tela : ComponentActivity() {
     }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); setIntent(i); recebe(i) }
     private var foi = false
-    override fun onStop() { super.onStop(); Atualiza.saiu() }
-    override fun onStart() { super.onStart(); Atualiza.veio(); if (!foi) { foi = true; return }; if (Casa.demo || !Casa.pronta) return; Ligados.religa(); Livros.buscaProntos(); Amigos.acorda(); vida.launch { Acervo.voltou(); Perfil.acerta(); Prontas.roda(); Espaco.confere(); Atualiza.noServidor() } }
+    override fun onStop() { super.onStop(); Atualiza.saiu(); Amigos.foiPraTras() }
+    override fun onStart() { super.onStart(); Atualiza.veio(); if (!foi) { foi = true; return }; if (Casa.demo) return; Amigos.voltou(); if (!Casa.pronta) return; Ligados.religa(); Livros.buscaProntos(); vida.launch { Acervo.voltou(); Perfil.acerta(); Prontas.roda(); Espaco.confere(); Atualiza.noServidor() } }
     private fun recebe(i: Intent) {
         val c = Caminho; if (i.getBooleanExtra("toca", false)) { c.aberto = Tocador.atual != null || Livros.ligado; return }
         val u = if (i.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, android.net.Uri::class.java) else i.data; u ?: return

@@ -9,6 +9,8 @@ pub fn porta() -> u16 { PORTA.load(SeqCst) }
 
 /// Abre a porta, ou abre de novo se o sistema fechou enquanto o app dormia.
 pub fn confere() {
+    // uma de cada vez: duas juntas abririam duas portas
+    static UM: Mutex<()> = Mutex::new(()); let _u = UM.lock().unwrap_or_else(|e| e.into_inner());
     let p = porta(); if p != 0 && TcpStream::connect_timeout(&([127, 0, 0, 1], p).into(), Duration::from_millis(400)).is_ok() { return }
     let vez = VEZ.fetch_add(1, SeqCst) + 1; let Ok(l) = TcpListener::bind(("127.0.0.1", p)).or_else(|_| TcpListener::bind(("127.0.0.1", 0))) else { return }; PORTA.store(l.local_addr().map_or(0, |a| a.port()), SeqCst);
     std::thread::spawn(move || loop { match l.accept() { Ok((c, _)) => { if VEZ.load(SeqCst) != vez { return } std::thread::spawn(move || { let _ = atende(c); }); } Err(_) => { if VEZ.load(SeqCst) != vez { return } std::thread::sleep(Duration::from_millis(300)); if TcpStream::connect_timeout(&([127, 0, 0, 1], porta()).into(), Duration::from_millis(300)).is_err() { drop(l); confere(); return } } } });
@@ -36,7 +38,7 @@ fn pega(id: &str, p: u64) -> Arc<Baixa> {
 }
 pub fn esvazia() { if let Some(m) = SONS.lock().unwrap().take() { for b in m.into_values().flat_map(|s| s.l) { b.larga() } } }
 pub fn capa(k: &str, l: &str) -> Option<Arc<Vec<u8>>> {
-    let n = format!("{k}/{l}"); if let Some(b) = CAPAS.lock().unwrap().iter().find(|x| x.0 == n) { return Some(b.1.clone()) } let (d, c) = rota(k)?; let b = Arc::new(crate::rede()?.pega_capa(&d, &c, l)?);
+    let n = format!("{k}/{l}"); if let Some(b) = CAPAS.lock().unwrap().iter().find(|x| x.0 == n) { return Some(b.1.clone()) } let r = crate::rede()?; let b = Arc::new(match rota(k) { Some((d, c)) => r.pega_capa(&d, &c, l)?, None => r.foto_de(k)? });
     let mut g = CAPAS.lock().unwrap(); g.push((n, b.clone())); if g.len() > 60 { g.remove(0); } Some(b)
 }
 fn tipo(b: &[u8]) -> &'static str { if b.starts_with(b"fLaC") { "audio/flac" } else if b.get(4..8) == Some(b"ftyp") { "audio/mp4" } else if b.starts_with(b"RIFF") { "audio/wav" } else if b.starts_with(b"OggS") { "audio/ogg" } else { "audio/mpeg" } }

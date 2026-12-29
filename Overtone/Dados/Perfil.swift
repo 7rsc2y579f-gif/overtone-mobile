@@ -14,7 +14,7 @@ import SwiftUI
     func poeNome(_ v: String) { let n = String(v.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24)); if n == nome { return }; nome = n; UserDefaults.standard.set(n, forKey: "perfilNome"); Amigos.eu.poeNome(n); faltam.insert("nome"); Task { await acerta() } }
     func poeFoto(_ i: UIImage?) {
         if let i { let q = Self.quadrada(i, 480); foto = q; try? q.jpegData(compressionQuality: 0.88)?.write(to: arq) } else { foto = nil; try? FileManager.default.removeItem(at: arq) }
-        faltam.insert("foto"); Task { await acerta() }
+        Amigos.eu.poeCara(); faltam.insert("foto"); Task { await acerta() }
     }
     /// Uma volta: manda o que mudou aqui e pega o que mudou no PC.
     func acerta() async {
@@ -27,7 +27,7 @@ import SwiftUI
         guard let o = try? await Casa.json("/perfil?desde=0"), let l = o["l"] as? [String: Any] else { return }; let ainda = faltam
         if !ainda.contains("nome"), let n = l["nome"] as? String, n != nome { nome = n; UserDefaults.standard.set(n, forKey: "perfilNome"); Amigos.eu.poeNome(n) }
         if !ainda.contains("foto"), let t = l["foto"] as? String, t != UserDefaults.standard.string(forKey: "perfilFoto") {
-            UserDefaults.standard.set(t, forKey: "perfilFoto"); if t.isEmpty { foto = nil; try? FileManager.default.removeItem(at: arq) } else if let v = t.split(separator: ",").last, let b = Data(base64Encoded: String(v)), let i = UIImage(data: b) { foto = i; try? b.write(to: arq) }
+            UserDefaults.standard.set(t, forKey: "perfilFoto"); if t.isEmpty { foto = nil; try? FileManager.default.removeItem(at: arq) } else if let v = t.split(separator: ",").last, let b = Data(base64Encoded: String(v)), let i = UIImage(data: b) { foto = i; try? b.write(to: arq) }; Amigos.eu.poeCara()
         }
     }
     func esquece() { nome = ""; foto = nil; try? FileManager.default.removeItem(at: arq); for k in ["perfilNome", "perfilFoto", "perfilFalta"] { UserDefaults.standard.removeObject(forKey: k) } }
