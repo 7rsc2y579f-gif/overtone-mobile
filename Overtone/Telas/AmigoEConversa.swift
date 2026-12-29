@@ -295,7 +295,7 @@ private struct LinhaGrupo: View {
 private struct Gente: View {
     let x: ListaJunto
     var body: some View {
-        let g = Amigos.eu, x = g.listas.first { $0.id == x.id } ?? x, fora = g.l.filter { a in !x.gente.contains { $0.id == a.id } }
+        let g = Amigos.eu, x = g.listas.first { $0.id == self.x.id } ?? self.x, fora = g.l.filter { a in !x.gente.contains { $0.id == a.id } }
         ScrollView { VStack(alignment: .leading, spacing: 4) {
             Text(tr("People", "Pessoas")).font(.geist(22, 700)).padding(.bottom, 8)
             ForEach(x.gente) { p in HStack(spacing: 12) { Cara(id: p.id, lado: 40, nome: p.nome); Text(g.Chama(p.id)).font(.geist(16.5, 550)); Spacer(); let n = x.l.filter { $0.quem == p.id }.count; Text(n == 1 ? tr("1 song", "1 música") : tr("\(n) songs", "\(n) músicas")).font(.geist(14)).foregroundStyle(Color.t2) }.frame(height: 54) }
