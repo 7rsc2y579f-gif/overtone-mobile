@@ -42,6 +42,8 @@ object Caminho {
     var cartao by mutableStateOf<Musica?>(null)
     /** Um convite de amigo que chegou por link. */
     var convite by mutableStateOf("")
+    /** Um link de música que veio de outro app, pra busca achar. */
+    var elo by mutableStateOf("")
     /** O modo em que a tela de tocar abre: capa, letra ou fila. */
     var modo by mutableStateOf("capa")
     fun pilha(a: Aba) = pilhas[a] ?: emptyList()

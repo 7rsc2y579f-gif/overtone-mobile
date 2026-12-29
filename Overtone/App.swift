@@ -53,6 +53,8 @@ enum Aba: String, Hashable, CaseIterable { case inicio, novo, radio, biblioteca,
     var convite = ""
     /// O que foi pedido de fora do app antes da biblioteca chegar.
     var pedido = ""
+    /// Um link de música que veio de outro app, pra busca achar.
+    var elo = ""
     var lingua = Lingua.escolha
     func pilha(_ a: Aba) -> Binding<[Rota]> { Binding(get: { self.pilhas[a] ?? [] }, set: { self.pilhas[a] = $0 }) }
     func vai(_ r: Rota) { aberto = false; if pilhas[aba]?.last != r { pilhas[aba, default: []].append(r) } }

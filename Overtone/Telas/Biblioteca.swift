@@ -201,6 +201,7 @@ struct Busca: View {
     @State private var q = Demo.modo == "frase" ? "3 songs by Copper Engine, 5 indie and my most played" : ""
     @State private var r: Achado?
     @State private var p: Pedidos?
+    @State private var doElo: (q: String, l: [String])?
     @State private var sal = 0
     @State private var tira: [String] = []
     @FocusState private var foco: Bool
@@ -222,10 +223,18 @@ struct Busca: View {
                 }.padding(.horizontal, margem)
             }.padding(.vertical, 12)
         }.naCorDeAgora().toolbar(.hidden, for: .navigationBar)
+        .onChange(of: Caminho.eu.elo, initial: true) { _, e in if !e.isEmpty { q = e; Caminho.eu.elo = "" } }
         .task(id: q + "\u{1}\(sal)\u{1}" + tira.joined(separator: "\u{1}")) {
-            try? await Task.sleep(for: .milliseconds(110)); if Task.isCancelled { return }; let n = await a.frase(q, sal: sal, tira: tira); if Task.isCancelled { return }
+            if let u = Elo.link(q) { while a.musicas.isEmpty { try? await Task.sleep(for: .milliseconds(200)); if Task.isCancelled { return } }; await segue(u); return }
+            try? await Task.sleep(for: .milliseconds(110)); if Task.isCancelled { return }; if let e = doElo, e.q == q { p = nil; r = Achado(l: e.l, ar: [], al: []); return }; let n = await a.frase(q, sal: sal, tira: tira); if Task.isCancelled { return }
             if let n, !n.p.isEmpty { p = n } else { let v = await a.busca(q); if !Task.isCancelled { p = nil; r = v } }
         }
+    }
+    /// Troca o link pelo nome da música, com ela já achada se estiver aqui.
+    private func segue(_ u: URL) async {
+        do { let o = try await Elo.qual(u); if Task.isCancelled { return }; if o.t.isEmpty { throw URLError(.cannotParseResponse) }
+            let l = Elo.daqui(o.t, o.a), n = (o.t + " " + o.a).trimmingCharacters(in: .whitespaces); if l.isEmpty { Recado.eu.diz(tr("\(o.t) isn't in your library yet.", "\(o.t) ainda não está na sua biblioteca.")) } else { doElo = (n, l) }; foco = false; q = n
+        } catch { if !Task.isCancelled { Recado.eu.diz(tr("I couldn't find out which song that link is.", "Não consegui descobrir que música é essa do link.")) } }
     }
     private func lista(_ p: Pedidos) -> some View {
         let l = Acervo.eu.m(p.l), n = p.p.count

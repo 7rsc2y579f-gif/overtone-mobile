@@ -287,7 +287,12 @@ fun LazyListScope.listaPlaylists() {
 /** Procura um nome, ou entende um pedido inteiro: "3 do Queen, 5 indies e algumas das que mais ouço". */
 @Composable fun Busca() {
     val a = Acervo; var q by rememberSaveable { mutableStateOf(Demo.pedido) }; var r by remember { mutableStateOf<Achado?>(null) }; var p by remember { mutableStateOf<Pedidos?>(null) }; var sal by rememberSaveable { mutableIntStateOf(0) }; var tira by remember { mutableStateOf(listOf<String>()) }; val vazia = q.isBlank(); val foco = LocalFocusManager.current; val seu = tr("Your request", "O seu pedido")
-    LaunchedEffect(q, sal, tira, a.musicas.size) { if (q.isBlank()) { p = null; r = null; return@LaunchedEffect }; delay(110); val n = a.frase(q, sal, tira); if (n != null && n.p.isNotEmpty()) p = n else { val v = a.busca(q); p = null; r = v } }
+    var doElo by remember { mutableStateOf<Pair<String, List<String>>?>(null) }; LaunchedEffect(Caminho.elo) { if (Caminho.elo.isNotEmpty()) { q = Caminho.elo; Caminho.elo = "" } }
+    LaunchedEffect(q, sal, tira, a.musicas.size) { if (q.isBlank()) { p = null; r = null; return@LaunchedEffect }
+        val u = Elo.link(q); if (u != null) { if (a.musicas.isEmpty()) return@LaunchedEffect
+            try { val (t, ar) = Elo.qual(u); if (t.isEmpty()) throw java.io.IOException(); val l = Elo.daqui(t, ar); val n = "$t $ar".trim(); if (l.isEmpty()) Recado.diz(tr("$t isn't in your library yet.", "$t ainda não está na sua biblioteca.")) else doElo = n to l; q = n }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Recado.diz(tr("I couldn't find out which song that link is.", "Não consegui descobrir que música é essa do link.")) }; return@LaunchedEffect }
+        doElo?.let { if (it.first == q) { p = null; r = Achado(it.second, emptyList(), emptyList()); return@LaunchedEffect } }; delay(110); val n = a.frase(q, sal, tira); if (n != null && n.p.isNotEmpty()) p = n else { val v = a.busca(q); p = null; r = v } }
     Column(Modifier.fillMaxSize().naCor(capaDeAgora()).statusBarsPadding().imePadding()) {
         Titulo(tr("Search", "Buscar")) { p?.let { o -> BotaoIc("dots-three", tr("More", "Mais"), 26.dp) { Menus.abre(listOf(ItemMenu("playlist", tr("Add to playlist", "Pôr numa playlist")) { Caminho.poeEm = a.m(o.l) }, ItemMenu("list", tr("Play last", "Tocar por último")) { Tocador.noFim(a.m(o.l)) })) } } }
         val e = rememberLazyListState(); LaunchedEffect(q, sal) { e.scrollToItem(0) }; LaunchedEffect(e.isScrollInProgress) { if (e.isScrollInProgress) foco.clearFocus() }

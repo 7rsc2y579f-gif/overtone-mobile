@@ -56,7 +56,7 @@ enum Alta {
     static var noCelular: Bool { UserDefaults.standard.bool(forKey: "vivasCel") }
 
     init() { for f in (try? FileManager.default.contentsOfDirectory(atPath: Pasta.vivas.path)) ?? [] where f.hasSuffix(".mp4") { tem.insert(String(f.dropLast(4))) } }
-    func url(_ c: String, _ j: Jeito) -> URL? { !Self.ligada || ProcessInfo.processInfo.isLowPowerModeEnabled || !tem.contains("\(c)-\(j.rawValue)") ? nil : Self.usa(Pasta.vivas.appendingPathComponent("\(c)-\(j.rawValue).mp4")) }
+    func url(_ c: String, _ j: Jeito) -> URL? { !Self.ligada || Folego.eu.pouco || !tem.contains("\(c)-\(j.rawValue)") ? nil : Self.usa(Pasta.vivas.appendingPathComponent("\(c)-\(j.rawValue).mp4")) }
     private static func usa(_ u: URL) -> URL { Espaco.usou(u); return u }
     func ocupa() -> Int { Pasta.tamanho(Pasta.vivas) }
     func limpa() { tem = []; for f in (try? FileManager.default.contentsOfDirectory(at: Pasta.vivas, includingPropertiesForKeys: nil)) ?? [] { try? FileManager.default.removeItem(at: f) } }
@@ -170,4 +170,15 @@ struct Laco: UIViewRepresentable {
     func makeUIView(context: Context) -> Vista { let v = Vista(); v.isUserInteractionEnabled = false; v.poe(u); return v }
     func updateUIView(_ v: Vista, context: Context) { v.poe(u) }
     static func dismantleUIView(_ v: Vista, coordinator: ()) { v.para() }
+}
+
+/// Com menos de 20% de bateria fora da tomada, ou no Modo Pouca Energia, as capas param de se mexer. Volta sozinho ao carregar.
+@MainActor @Observable final class Folego {
+    static let eu = Folego()
+    private(set) var pouco = false
+    private init() {
+        UIDevice.current.isBatteryMonitoringEnabled = true; mede(); let n = NotificationCenter.default
+        for x in [UIDevice.batteryLevelDidChangeNotification, UIDevice.batteryStateDidChangeNotification, .NSProcessInfoPowerStateDidChange] { n.addObserver(forName: x, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Folego.eu.mede() } } }
+    }
+    private func mede() { let d = UIDevice.current, v = ProcessInfo.processInfo.isLowPowerModeEnabled || d.batteryState == .unplugged && d.batteryLevel >= 0 && d.batteryLevel < 0.2; if v != pouco { pouco = v } }
 }

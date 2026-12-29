@@ -63,6 +63,7 @@ class Tela : ComponentActivity() {
     override fun onStart() { super.onStart(); Atualiza.veio(); if (!foi) { foi = true; return }; if (Casa.demo) return; Amigos.voltou(); if (!Casa.pronta) return; Ligados.religa(); Livros.buscaProntos(); vida.launch { Acervo.voltou(); Perfil.acerta(); Prontas.roda(); Espaco.confere(); Atualiza.noServidor() } }
     private fun recebe(i: Intent) {
         val c = Caminho; if (i.getBooleanExtra("toca", false)) { c.aberto = Tocador.atual != null || Livros.ligado; return }
+        if (i.action == Intent.ACTION_SEND && !i.hasExtra(Intent.EXTRA_STREAM)) i.getStringExtra(Intent.EXTRA_TEXT)?.let { t -> if (Elo.link(t) != null) { c.aberto = false; c.aba = Aba.BUSCA; c.elo = t } else Recado.diz(tr("I couldn't find out which song that link is.", "Não consegui descobrir que música é essa do link.")); return }
         val u = if (i.action == Intent.ACTION_SEND) IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, android.net.Uri::class.java) else i.data; u ?: return
         c.aberto = false; c.aba = Aba.BIBLIOTECA; if (u.scheme == "overtone") { c.convite = u.toString(); c.vai("amigos") } else if (u.scheme == "content") { c.vai("livros"); Livros.le(u) }
     }
