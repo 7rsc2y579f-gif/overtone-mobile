@@ -1,0 +1,9 @@
+"Continue music in ${applicationName}" = "Continuar a música no ${applicationName}";
+"Play ${applicationName}" = "Tocar o ${applicationName}";
+"Continue my book in ${applicationName}" = "Continuar meu livro no ${applicationName}";
+"Continue audiobook in ${applicationName}" = "Continuar o audiobook no ${applicationName}";
+"Play my favorites in ${applicationName}" = "Tocar minhas favoritas no ${applicationName}";
+"Shuffle favorites in ${applicationName}" = "Misturar as favoritas no ${applicationName}";
+"Play something for now in ${applicationName}" = "Tocar algo pra agora no ${applicationName}";
+"Play ${lista} in ${applicationName}" = "Tocar ${lista} no ${applicationName}";
+"Set a sleep timer in ${applicationName}" = "Parar sozinho no ${applicationName}";

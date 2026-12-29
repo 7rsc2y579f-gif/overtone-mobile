@@ -1,0 +1,12 @@
+.DS_Store
+*.xcodeproj
+Overtone/Info.plist
+build/
+DerivedData/
+*.ipa
+*.p12
+*.mobileprovision
+*.cer
+*.key
+.env*
+target/

@@ -1,0 +1,49 @@
+name: Overtone
+options:
+  bundleIdPrefix: io.github.overtone
+  deploymentTarget: { iOS: "26.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.2"
+    CURRENT_PROJECT_VERSION: "2"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+targets:
+  Overtone:
+    type: application
+    platform: iOS
+    sources:
+      - path: Overtone
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.overtone.ios
+        CODE_SIGNING_ALLOWED: "NO"
+        SWIFT_OBJC_BRIDGING_HEADER: ponte/ponte.h
+        "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]": $(SRCROOT)/ponte/target/aarch64-apple-ios/release
+        "LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]": $(SRCROOT)/ponte/target/aarch64-apple-ios-sim/release
+        "ARCHS[sdk=iphonesimulator*]": arm64
+        OTHER_LDFLAGS: ["-lponte", "-framework", "SystemConfiguration", "-framework", "Security", "-framework", "Network", "-framework", "CoreFoundation", "-framework", "CoreServices", "-lresolv", "-liconv"]
+    info:
+      path: Overtone/Info.plist
+      properties:
+        CFBundleDisplayName: Overtone
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pt-BR]
+        UIBackgroundModes: [audio]
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDocumentTypes:
+          - { CFBundleTypeName: Book, CFBundleTypeRole: Viewer, LSHandlerRank: Alternate, LSItemContentTypes: [org.idpf.epub-container, com.adobe.pdf, public.plain-text] }
+        CFBundleURLTypes: [{ CFBundleURLName: io.github.overtone.ios, CFBundleURLSchemes: [overtone] }]
+        UIAppFonts: [Geist.ttf]
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIDesignRequiresCompatibility: true
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSLocalNetworkUsageDescription: Overtone plays the music from your own server.
+        ITSAppUsesNonExemptEncryption: false

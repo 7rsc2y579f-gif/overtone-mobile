@@ -1,0 +1,32 @@
+[package]
+name = "nucleo"
+version = "2.0.0"
+edition = "2024"
+[lib]
+name = "nucleo"
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+ponte = { path = "../../ponte" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+regex = "1"
+pdf-extract = "0.12.1"
+flate2 = "1"
+unicode-normalization = "0.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+symphonia = { version = "0.5", default-features = false, features = ["flac", "alac", "aac", "mp3", "isomp4", "vorbis", "ogg", "wav", "pcm"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+libc = "0.2"
+jni = "0.21"
+[target.'cfg(target_os = "android")'.dependencies]
+ndk-context = "0.1.1"
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+panic = "unwind"
+[profile.dev]
+opt-level = 2
+debug = false
