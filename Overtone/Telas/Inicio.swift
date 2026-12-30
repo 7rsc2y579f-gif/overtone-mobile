@@ -21,7 +21,7 @@ struct Espera: View {
 
 struct Inicio: View {
     var body: some View { if Epoca.on { InicioAntigo() } else { novo } }
-    private var novo: some View {
+    @ViewBuilder private var novo: some View {
         let a = Acervo.eu, t = Tocador.eu, x = t.atual ?? a.recentes.first.flatMap { a.porId[$0] } ?? a.musicas.first
         GeometryReader { g in
             ScrollView {

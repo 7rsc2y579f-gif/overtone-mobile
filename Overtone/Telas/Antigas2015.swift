@@ -16,8 +16,8 @@ struct InicioAntigo: View {
                             ForEach(Array(rec.enumerated()), id: \.element.id) { i, x in Linha(x: x) { Tocador.eu.toca(rec, i, de: tr("Recently played", "Tocadas há pouco")) }.padding(.horizontal, margem); Traco(recuo: margem + 60) }
                         }
                         Cabeca(t: "Playlists", r: .playlists).padding(.top, 22).padding(.bottom, 11); Traco(recuo: margem)
-                        if !a.favoritas.isEmpty { NavigationLink(value: Rota.favoritas) { LinhaLista(c: a.m(a.ordemFav).last?.c ?? "", t: tr("Favorite Songs", "Favoritas"), s: quanto(a.m(a.ordemFav))) }.buttonStyle(.plain) }
-                        ForEach(Array(listas)) { o in NavigationLink(value: Rota.mix(o.k)) { LinhaLista(c: o.c, t: o.t, s: quanto(a.m(o.l))) }.buttonStyle(.plain) }
+                        if !a.favoritas.isEmpty { NavigationLink(value: Rota.favoritas) { LinhaCaixa(c: a.m(a.ordemFav).last?.c ?? "", t: tr("Favorite Songs", "Favoritas"), s: quanto(a.m(a.ordemFav))) }.buttonStyle(.plain) }
+                        ForEach(Array(listas)) { o in NavigationLink(value: Rota.mix(o.k)) { LinhaCaixa(c: o.c, t: o.t, s: quanto(a.m(o.l))) }.buttonStyle(.plain) }
                     }.padding(.bottom, 24)
                 }
             }.refreshable { await a.abre() }
@@ -37,7 +37,7 @@ struct CaixaAntiga: View {
     }
 }
 /// Uma lista numa linha: a capa pequena, o nome, quanto tem e a seta.
-struct LinhaLista: View {
+struct LinhaCaixa: View {
     let c, t, s: String
     var body: some View {
         VStack(spacing: 0) {
@@ -84,7 +84,7 @@ struct RadioAntiga: View {
 }
 /// Os gêneros em linhas.
 struct GenerosAntigos: View {
-    var body: some View { LazyVStack(spacing: 0) { ForEach(Acervo.eu.generos) { g in NavigationLink(value: Rota.genero(g.k)) { LinhaLista(c: g.c, t: g.t, s: quanto(Acervo.eu.m(g.l))) }.buttonStyle(.plain) } } }
+    var body: some View { LazyVStack(spacing: 0) { ForEach(Acervo.eu.generos) { g in NavigationLink(value: Rota.genero(g.k)) { LinhaCaixa(c: g.c, t: g.t, s: quanto(Acervo.eu.m(g.l))) }.buttonStyle(.plain) } } }
 }
 /// O alto do álbum: a capa pequena de um lado, o nome do outro.
 struct CabecaAlbum: View {
