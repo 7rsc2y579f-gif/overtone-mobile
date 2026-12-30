@@ -45,7 +45,7 @@ struct Inicio: View {
         }.naCor(x?.c ?? "").toolbar(.hidden, for: .navigationBar)
     }
     private func musicas(_ l: [Musica], _ de: String) -> some View {
-        Fita { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Button { Tocador.eu.toca(l, i, de: de) } label: { Cartao(c: x.c, t: x.t, s: x.a) }.buttonStyle(Toque(escala: 0.97)).contextMenu { MenuMusica(x: x) } preview: { Previa(c: x.c, t: x.t, s: x.a) } } }
+        Fita { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Button { Tocador.eu.toca(l, i, de: de) } label: { Cartao(c: x.c, t: x.t, s: x.a) }.buttonStyle(Toque(escala: 0.97)).segura(c: x.c, t: x.t, s: x.a) { MenuMusica(x: x) } } }
     }
 }
 /// O alto do Início: a capa de borda a borda e o que está tocando, ou o que tocou por último.
@@ -92,18 +92,19 @@ struct CartaoMix: View {
             CapaCheia(c: o.c).frame(width: cartao.width, height: cartao.height).overlay { LinearGradient(stops: [.init(color: fim.opacity(0), location: 0.4), .init(color: fim.opacity(0.9), location: 0.8), .init(color: fim, location: 1)], startPoint: .top, endPoint: .bottom) }
                 .overlay(alignment: .bottomLeading) { VStack(alignment: .leading, spacing: 2) { Text(o.t).font(.geist(15.5, 650)); Text(o.s).font(.geist(12.5)).opacity(0.75) }.foregroundStyle(.white).lineLimit(1).padding(12) }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(Toque(escala: 0.97)).contextMenu { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "mx:" + o.k) }
+        }.buttonStyle(Toque(escala: 0.97)).segura { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "mx:" + o.k) }
     }
 }
 
 struct Novo: View {
-    var body: some View {
+    var body: some View { if Epoca.on { NovoAntigo() } else { pagina } }
+    private var pagina: some View {
         let a = Acervo.eu, chegou = a.novidades(24)
-        ScrollView {
+        return ScrollView {
             if a.musicas.isEmpty { Espera() } else {
                 LazyVStack(spacing: 14) {
-                    Titulo(t: tr("New", "Novo")) { NavigationLink(value: Rota.comprar) { Ic("shopping-bag", 25).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Buy later", "Comprar depois")) }
-                    if Epoca.on { VitrineAntiga(l: chegou) } else { Quadros(l: Array(chegou.prefix(9))) }
+                    Titulo(t: tr("New", "Novo")) { NavigationLink(value: Rota.comprar) { Ic("shopping-bag", 25).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Buy Later", "Comprar depois")) }
+                    Quadros(l: Array(chegou.prefix(9)))
                     if chegou.count > 9 { NavigationLink(value: Rota.adicionadas) { Text(tr("See everything that arrived", "Ver tudo que chegou")).font(.geist(15, 600)).frame(maxWidth: .infinity).frame(height: 46).placa(0.12, .cartao(12)) }.buttonStyle(Toque(escala: 0.98)).padding(.horizontal, margem) }
                     if let nunca = a.mixes.first(where: { $0.k == "nunca" }) { Cabeca(t: tr("Never played", "Nunca tocaram"), r: .mix("nunca")).padding(.top, 14); Colunas(l: a.m(nunca.l), de: nunca.t) }
                     if !a.epocas.isEmpty { Cabeca(t: tr("By decade", "Por época")).padding(.top, 14); Fita { ForEach(a.epocas) { o in NavigationLink(value: Rota.epoca(o.k)) { Duotom(c: o.c, t: o.t, cor: o.cor, alto: 104, letra: 20).frame(width: 150) }.buttonStyle(Toque(escala: 0.97)) } } }
@@ -121,7 +122,7 @@ private struct Quadros: View {
             ZStack(alignment: .topLeading) { ForEach(Array(l.enumerated()), id: \.element.id) { i, o in
                 let grande = i == 0, pos = i == 0 ? CGPoint.zero : i < 3 ? CGPoint(x: G + v, y: CGFloat(i - 1) * (p + v)) : CGPoint(x: CGFloat(i % 3) * (p + v), y: G + v + CGFloat(i / 3 - 1) * (p + v))
                 NavigationLink(value: Rota.album(o.k)) { Capa(c: o.c, lado: grande ? G : p, raio: grande ? 14 : 10, grande: grande).overlay(alignment: .bottomLeading) { if grande { ZStack(alignment: .bottomLeading) { LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom); VStack(alignment: .leading, spacing: 1) { Text(o.t).font(.geist(18, 650)); Text(o.a).font(.geist(13.5)).opacity(0.8) }.foregroundStyle(.white).lineLimit(1).padding(13) }.clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)) } } }
-                    .buttonStyle(Toque(escala: 0.97)).accessibilityLabel("\(o.t), \(o.a)").contextMenu { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "al:" + o.k) } preview: { Previa(c: o.c, t: o.t, s: o.a) }.offset(x: pos.x, y: pos.y)
+                    .buttonStyle(Toque(escala: 0.97)).accessibilityLabel("\(o.t), \(o.a)").segura(c: o.c, t: o.t, s: o.a) { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "al:" + o.k) }.offset(x: pos.x, y: pos.y)
             } }
         }.aspectRatio(l.count > 6 ? 0.752 : l.count > 3 ? 1 : 1.5, contentMode: .fit).padding(.horizontal, margem)
     }

@@ -7,6 +7,7 @@ import SwiftUI
     private(set) var foto: UIImage?
     @ObservationIgnored private let arq = Pasta.dados.appendingPathComponent("perfil.jpg")
     @ObservationIgnored private var indo = false
+    @ObservationIgnored private var cartao = "?"
     init() { if Casa.demo { nome = "Lia"; foto = Inventada.capa("perfil", 240) } else { foto = (try? Data(contentsOf: arq)).flatMap(UIImage.init(data:)) } }
 
     /// O que ainda não chegou no servidor.
@@ -24,13 +25,23 @@ import SwiftUI
             if f.contains("foto") { l["foto"] = foto.flatMap { Self.quadrada($0, 192).jpegData(compressionQuality: 0.9) }.map { "data:image/jpeg;base64," + $0.base64EncodedString() } ?? "" }
             if (try? await Casa.json("/perfil", ["l": l])) != nil { UserDefaults.standard.set(l["foto"] as? String ?? UserDefaults.standard.string(forKey: "perfilFoto") ?? "", forKey: "perfilFoto"); faltam.subtract(f) }
         }
-        guard let o = try? await Casa.json("/perfil?desde=0"), let l = o["l"] as? [String: Any] else { return }; let ainda = faltam
+        let fl = FotosLista.eu, subir = fl.faltam
+        if !subir.isEmpty, let o = try? await Casa.json("/perfil?desde=0"), let l = o["l"] as? [String: Any] { let eram = fl.tem; do { _ = try await Casa.json("/perfil", ["l": ["capasP": fl.junta(l["capasP"], subir)]]); fl.subiu(subir, eram) } catch { Recado.eu.diz(Casa.motivo(error)) } }
+        // só o que mudou desde a última vez; a primeira, ou um servidor que recomeçou, vem inteira
+        var n = UserDefaults.standard.integer(forKey: "perfilN"); guard var o = try? await Casa.json("/perfil?desde=\(n)", espera: 40) else { return }
+        if (o["n"] as? Int ?? 0) < n { n = 0; guard let q = try? await Casa.json("/perfil?desde=0", espera: 40) else { return }; o = q }
+        guard let l = o["l"] as? [String: Any] else { return }; let ainda = faltam
+        if l["capasP"] != nil || n == 0 { fl.recebe(l["capasP"]) }
+        if let v = l["medidas"] { await Acervo.eu.recebeMedidas(v) }
+        if l["amigosC"] != nil || n == 0 || !MeusAparelhos.eu.veio.isEmpty { MeusAparelhos.eu.recebe(l["amigosC"]) }
+        UserDefaults.standard.set(o["n"] as? Int ?? 0, forKey: "perfilN")
+        if n == 0 || l["aparelhos"] != nil || cartao != Amigos.eu.meuId, let t = n == 0 ? l : (try? await Casa.json("/perfil?desde=0"))?["l"] as? [String: Any] { await MeusAparelhos.eu.apresenta(t); cartao = Amigos.eu.meuId }
         if !ainda.contains("nome"), let n = l["nome"] as? String, n != nome { nome = n; UserDefaults.standard.set(n, forKey: "perfilNome"); Amigos.eu.poeNome(n) }
         if !ainda.contains("foto"), let t = l["foto"] as? String, t != UserDefaults.standard.string(forKey: "perfilFoto") {
             UserDefaults.standard.set(t, forKey: "perfilFoto"); if t.isEmpty { foto = nil; try? FileManager.default.removeItem(at: arq) } else if let v = t.split(separator: ",").last, let b = Data(base64Encoded: String(v)), let i = UIImage(data: b) { foto = i; try? b.write(to: arq) }; Amigos.eu.poeCara()
         }
     }
-    func esquece() { nome = ""; foto = nil; try? FileManager.default.removeItem(at: arq); for k in ["perfilNome", "perfilFoto", "perfilFalta"] { UserDefaults.standard.removeObject(forKey: k) } }
+    func esquece() { nome = ""; foto = nil; try? FileManager.default.removeItem(at: arq); FotosLista.eu.esquece(); for k in ["perfilN", "perfilNome", "perfilFoto", "perfilFalta"] { UserDefaults.standard.removeObject(forKey: k) } }
     /// O meio da foto, num quadrado.
     nonisolated static func quadrada(_ i: UIImage, _ lado: CGFloat) -> UIImage {
         let f = UIGraphicsImageRendererFormat(); f.scale = 1; f.opaque = true; let k = lado / max(1, min(i.size.width, i.size.height)), w = i.size.width * k, h = i.size.height * k

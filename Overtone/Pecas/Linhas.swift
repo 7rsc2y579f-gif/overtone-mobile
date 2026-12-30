@@ -14,28 +14,36 @@ struct Pulso: View {
 /// Uma música numa lista. Com `n`, mostra o número em vez da capa.
 struct Linha: View {
     let x: Musica; var n: Int? = nil; var sub: String? = nil; var lado: CGFloat = 48; var gosto = true; let toca: () -> Void
+    @Environment(\.realce) private var realce
     var body: some View {
-        let agora = Tocador.eu.atual == x, a = Acervo.eu
-        HStack(spacing: 12) {
+        let agora = Tocador.eu.atual == x, a = Acervo.eu, fraco = Epoca.on ? (realce ?? .tinto).opacity(0.58) : Color.t2
+        HStack(spacing: Epoca.on ? -14 : 12) {
             Button(action: toca) {
-                HStack(spacing: 12) {
-                    if let n { ZStack { if agora { Pulso(anda: Tocador.eu.anda).foregroundStyle(Color.marca) } else { Text("\(n)").font(.geist(16)).monospacedDigit().foregroundStyle(Color.t2) } }.frame(width: 26) }
-                    else { Capa(c: x.c, lado: lado, raio: 6).overlay { if agora { ZStack { RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.5)); Pulso(anda: Tocador.eu.anda) } } } }
+                HStack(spacing: Epoca.on && n == nil ? 8 : 12) {
+                    if let n { ZStack { if agora { Pulso(anda: Tocador.eu.anda).foregroundStyle(Epoca.on ? realce ?? .rosa : Color.marca) } else { Text("\(n)").font(.geist(Epoca.on ? 13 : 16)).monospacedDigit().foregroundStyle(fraco) } }.frame(width: Epoca.on ? 18 : 26, alignment: Epoca.on ? .leading : .center) }
+                    else { Capa(c: x.c, lado: lado, raio: 6).overlay { if agora { ZStack { RoundedRectangle(cornerRadius: Epoca.on ? 0 : 6).fill(.black.opacity(0.5)); Pulso(anda: Tocador.eu.anda).foregroundStyle(.white) } } } }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(x.t).font(.geist(16, Epoca.on ? 600 : 500)).lineLimit(1)
-                        if sub != "" { Text(sub ?? x.a).font(.geist(Epoca.on ? 12.5 : 13.5)).foregroundStyle(Color.t2).lineLimit(1) }
+                        Text(x.t).font(.geist(Epoca.on ? 15 : 16, Epoca.on ? 400 : 500)).lineLimit(1)
+                        if sub != "" { Text(sub ?? x.a).font(.geist(Epoca.on ? 11.5 : 13.5)).foregroundStyle(fraco).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
-                    if gosto, n == nil, a.favoritas.contains(x.id) { Ic("heart-fill", 11).foregroundStyle(Color.t3) }
-                    Chegou(id: x.id)
+                    if gosto, !Epoca.on, n == nil, a.favoritas.contains(x.id) { Ic("heart-fill", 11).foregroundStyle(Color.t3) }
+                    if !Epoca.on || n == nil || Baixados.eu.indo[x.id] != nil { Chegou(id: x.id) }
+                    if Epoca.on, n != nil || lado == 40 { Text(relogio(x.s)).font(.geist(11.5)).monospacedDigit().foregroundStyle(fraco.opacity(0.72)) }
                 }.contentShape(Rectangle())
             }.buttonStyle(Toque(escala: 0.985))
-            Menu { MenuMusica(x: x) } label: { Ic("dots-three", 22).foregroundStyle(Color.t2).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.accessibilityLabel(tr("More", "Mais"))
+            Cardapio { MenuMusica(x: x) } label: { if Epoca.on { Pontos(cor: realce ?? .rosa) } else { Ic("dots-three", 22).foregroundStyle(Color.t2).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) } }.accessibilityLabel(tr("More", "Mais"))
         }
-        .frame(minHeight: n == nil ? lado + 10 : 50)
-        .overlay(alignment: .leading) { if n != nil, a.favoritas.contains(x.id) { Ic("heart-fill", 9).foregroundStyle(Color.t2).offset(x: -11).accessibilityHidden(true) } }
-        .contextMenu { MenuMusica(x: x) } preview: { Previa(c: x.c, t: x.t, s: x.a) }
+        .padding(.trailing, Epoca.on && n != nil ? 14 : 0).frame(minHeight: n != nil ? (Epoca.on ? 47.5 : 50) : lado + (Epoca.on ? 7.5 : 10))
+        .overlay(alignment: .topTrailing) { if Epoca.on, n != nil { CantoBaixada(id: x.id) } }
+        .overlay(alignment: .leading) { if n != nil, !Epoca.on, a.favoritas.contains(x.id) { Ic("heart-fill", 9).foregroundStyle(Color.t2).offset(x: -11).accessibilityHidden(true) } }
+        .segura(c: x.c, t: x.t, s: x.a) { MenuMusica(x: x) }
     }
+}
+/// O cantinho dobrado de uma faixa que já está neste iPhone.
+private struct CantoBaixada: View {
+    let id: String
+    var body: some View { if Baixados.eu.tem[id] != nil { Path { p in p.addLines([CGPoint(x: 0, y: 0), CGPoint(x: 26, y: 0), CGPoint(x: 26, y: 26)]); p.closeSubpath() }.fill(.tinto.opacity(0.09)).frame(width: 26, height: 26).overlay(alignment: .topTrailing) { RoundedRectangle(cornerRadius: 1.2).strokeBorder(.tinto.opacity(0.45), lineWidth: 0.8).frame(width: 6, height: 10).padding(.top, 3).padding(.trailing, 4) }.allowsHitTesting(false).accessibilityHidden(true) } }
 }
 /// Se a música está neste iPhone, ou quanto já veio. Separado pra só isto redesenhar enquanto baixa.
 private struct Chegou: View {
@@ -56,7 +64,7 @@ struct MenuDoAmigo: View {
     var body: some View {
         let t = Tocador.eu
         Button { Amigos.eu.pega([x], de: x.donoAmigo) } label: { rot(tr("Keep a copy", "Guardar uma cópia"), "download-simple") }
-        if !noPlayer { Button { t.seguida([x]) } label: { rot(tr("Play next", "Tocar a seguir"), "queue") }; Button { t.noFim([x]) } label: { rot(tr("Play last", "Tocar por último"), "list") } } else { Menu { MenuSono() } label: { rot(tr("Sleep timer", "Parar sozinho"), "moon") } }
+        if !noPlayer { Button { t.seguida([x]) } label: { rot(tr("Play Next", "Tocar a seguir"), "queue") }; Button { t.noFim([x]) } label: { rot(Epoca.on ? tr("Add to Up Next", "Pôr no fim da fila") : tr("Play last", "Tocar por último"), "list") } } else { Cardapio { MenuSono() } label: { rot(tr("Sleep Timer", "Parar sozinho"), "moon") } }
     }
 }
 /// Mandar pra um amigo, pôr na playlist de vocês, ou esconder da estante.
@@ -65,7 +73,7 @@ struct MenuPraAmigo: View {
     var body: some View {
         let e = Amigos.eu
         if !e.l.isEmpty {
-            Menu {
+            Cardapio {
                 Section(tr("Send to", "Mandar pra")) { ForEach(e.l) { o in Button(o.nome) { e.da([x], x.t, "", pra: o.id, pode: true) } } }
                 if !e.listas.isEmpty { Section(tr("Put in a shared playlist", "Pôr numa playlist de vocês")) { ForEach(e.listas) { o in Button(o.n) { e.poe([x], em: o) } } } }
                 Section {
@@ -83,30 +91,30 @@ struct MenuMusica: View {
     @ViewBuilder private var minhas: some View {
         let a = Acervo.eu, b = Baixados.eu, t = Tocador.eu, fav = a.favoritas.contains(x.id)
         ControlGroup {
-            if b.tem[x.id] != nil { Button { b.tira([x.id]) } label: { rot(tr("Remove", "Tirar"), "trash") } } else { Button { b.baixa([x]) } label: { rot(tr("Download", "Baixar"), "download-simple") } }
-            Button { a.favorita(x) } label: { rot(fav ? tr("Undo", "Desfazer") : tr("Favorite", "Favoritar"), fav ? "heart-fill" : "heart") }
+            if b.tem[x.id] != nil { Button { b.tira([x.id]) } label: { rot(tr("Remove", "Tirar"), "trash") } } else { Button { b.baixa([x]) } label: { rot(Epoca.on ? tr("Make Available Offline", "Deixar neste iPhone") : tr("Download", "Baixar"), "download-simple") } }
+            Button { a.favorita(x) } label: { rot(fav ? (Epoca.on ? tr("Remove from Favorites", "Tirar das favoritas") : tr("Undo", "Desfazer")) : tr("Favorite", "Favoritar"), fav ? "heart-fill" : "heart") }
             Button { Caminho.eu.cartao = x } label: { rot(tr("Share", "Enviar"), "export") }
         }
         Section {
-            Button { a.fixa("m:" + x.id) } label: { a.fixados.contains("m:" + x.id) ? rot(tr("Unpin", "Desafixar"), "push-pin-slash") : rot(tr("Pin song", "Fixar música"), "push-pin") }
-            Button { Caminho.eu.poeEm = [x] } label: { rot(tr("Add to playlist", "Pôr numa playlist"), "playlist") }
+            Button { a.fixa("m:" + x.id) } label: { a.fixados.contains("m:" + x.id) ? rot(tr("Unpin", "Desafixar"), "push-pin-slash") : rot(tr("Pin Song", "Fixar música"), "push-pin") }
+            Button { Caminho.eu.poeEm = [x] } label: { rot(tr("Add to Playlist", "Pôr numa playlist"), "playlist") }
             MenuPraAmigo(x: x)
             if let tira { Button(role: .destructive, action: tira) { rot(tr("Remove from playlist", "Tirar da playlist"), "minus-circle") } }
         }
         Section {
-            if !noPlayer { Button { t.seguida([x]) } label: { rot(tr("Play next", "Tocar a seguir"), "queue") }; Button { t.noFim([x]) } label: { rot(tr("Play last", "Tocar por último"), "list") } }
-            Button { t.estacao([x], x.t) } label: { rot(tr("Create station", "Fazer uma rádio"), "broadcast") }
+            if !noPlayer { Button { t.seguida([x]) } label: { rot(tr("Play Next", "Tocar a seguir"), "queue") }; Button { t.noFim([x]) } label: { rot(Epoca.on ? tr("Add to Up Next", "Pôr no fim da fila") : tr("Play last", "Tocar por último"), "list") } }
+            Button { t.estacao([x], x.t) } label: { rot(Epoca.on ? tr("Start Station", "Fazer uma rádio") : tr("Create station", "Fazer uma rádio"), "broadcast") }
         }
         Section {
-            if let o = a.album(x) { Button { Caminho.eu.vai(.album(o.k)) } label: { rot(tr("Go to album", "Ir pro álbum"), "disc") } }
-            ForEach(x.ps.prefix(4), id: \.self) { n in if a.porArtista[n] != nil { Button { Caminho.eu.vai(.artista(n)) } label: { rot(x.ps.count == 1 ? tr("Go to artist", "Ir pro artista") : n, "microphone-stage") } } }
+            if let o = a.album(x) { Button { Caminho.eu.vai(.album(o.k)) } label: { rot(tr("Go to Album", "Ir pro álbum"), "disc") } }
+            ForEach(x.ps.prefix(4), id: \.self) { n in if a.porArtista[n] != nil { Button { Caminho.eu.vai(.artista(n)) } label: { rot(x.ps.count == 1 ? tr("Go to Artist", "Ir pro artista") : n, "microphone-stage") } } }
             if a.versoes(x).count > 1 { Button { Caminho.eu.vai(.versoes(x.id)) } label: { rot(tr("Other versions", "Outras versões"), "swap") } }
             if noPlayer, Tocador.eu.longe == nil { let s = Relogio.eu.seg, h = Habito.eu
                 if h.comeco(x.id) > 0 { Button { h.comeca(x, em: 0) } label: { rot(tr("Start from the beginning", "Começar do início"), "arrow-counter-clockwise") } }
-                else if s >= 5, s <= 120 { Button { h.comeca(x, em: s) } label: { rot(tr("Always start at \(relogio(s))", "Começar sempre em \(relogio(s))"), "skip-forward") } } }
-            if Habito.eu.descansa(x.id) { Button { Habito.eu.acorda(x.id) } label: { rot(tr("Back to shuffle", "Voltar pro aleatório"), "shuffle") } } else { Button { Habito.eu.descansar(x) } label: { rot(tr("Rest from shuffle", "Descansar do aleatório"), "moon-stars") } }
-            if noPlayer { Menu { MenuSono() } label: { rot(tr("Sleep timer", "Parar sozinho"), "moon") } }
-            Button { Caminho.eu.creditos = x } label: { rot(tr("View credits", "Ver créditos"), "info") }
+                else if s >= 5, s <= 120 { Button { h.comeca(x, em: s) } label: { rot(tr("Always Start at \(relogio(s))", "Começar sempre em \(relogio(s))"), "skip-forward") } } }
+            if Habito.eu.descansa(x.id) { Button { Habito.eu.acorda(x.id) } label: { rot(tr("Back to shuffle", "Voltar pro aleatório"), "shuffle") } } else { Button { Habito.eu.descansar(x) } label: { rot(tr("Rest from Shuffle", "Descansar do aleatório"), "moon-stars") } }
+            if noPlayer { Cardapio { MenuSono() } label: { rot(tr("Sleep Timer", "Parar sozinho"), "moon") } }
+            Button { Caminho.eu.creditos = x } label: { rot(tr("View Credits", "Ver créditos"), "info") }
         }
     }
 }
@@ -115,13 +123,13 @@ struct MenuLista: View {
     var body: some View {
         let a = Acervo.eu, b = Baixados.eu, ids = l.map(\.id)
         Section {
-            if b.todas(ids) { Button(role: .destructive) { b.tira(ids) } label: { rot(tr("Remove download", "Tirar do iPhone"), "trash") } } else { Button { b.baixa(l) } label: { rot(tr("Download", "Baixar"), "download-simple") } }
+            if b.todas(ids) { Button(role: .destructive) { b.tira(ids) } label: { rot(tr("Remove Download", "Tirar do iPhone"), "trash") } } else { Button { b.baixa(l) } label: { rot(Epoca.on ? tr("Make Available Offline", "Deixar neste iPhone") : tr("Download", "Baixar"), "download-simple") } }
             Button { a.fixa(fixo) } label: { a.fixados.contains(fixo) ? rot(tr("Unpin", "Desafixar"), "push-pin-slash") : rot(tr("Pin", "Fixar"), "push-pin") }
-            Button { Caminho.eu.poeEm = l } label: { rot(tr("Add to playlist", "Pôr numa playlist"), "playlist") }
+            Button { Caminho.eu.poeEm = l } label: { rot(tr("Add to Playlist", "Pôr numa playlist"), "playlist") }
         }
         Section {
-            Button { Tocador.eu.seguida(l) } label: { rot(tr("Play next", "Tocar a seguir"), "queue") }; Button { Tocador.eu.noFim(l) } label: { rot(tr("Play last", "Tocar por último"), "list") }
-            Button { Tocador.eu.estacao(l, nome) } label: { rot(tr("Create station", "Fazer uma rádio"), "broadcast") }
+            Button { Tocador.eu.seguida(l) } label: { rot(tr("Play Next", "Tocar a seguir"), "queue") }; Button { Tocador.eu.noFim(l) } label: { rot(Epoca.on ? tr("Add to Up Next", "Pôr no fim da fila") : tr("Play last", "Tocar por último"), "list") }
+            Button { Tocador.eu.estacao(l, nome) } label: { rot(Epoca.on ? tr("Start Station", "Fazer uma rádio") : tr("Create station", "Fazer uma rádio"), "broadcast") }
         }
     }
 }
@@ -140,14 +148,21 @@ struct CartaoAlbum: View {
     let o: Album; var lado: CGFloat = 114
     var body: some View {
         NavigationLink(value: Rota.album(o.k)) { Cartao(c: o.c, t: o.t, s: o.a, lado: lado) }.buttonStyle(Toque(escala: 0.97))
-            .contextMenu { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "al:" + o.k) } preview: { Previa(c: o.c, t: o.t, s: o.a) }
+            .segura(c: o.c, t: o.t, s: o.a) { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "al:" + o.k) }
     }
 }
 
 /// O título de uma parte da página, com ou sem seta pra ver tudo.
 struct Cabeca: View {
     let t: String; var r: Rota? = nil
-    var body: some View {
+    @Environment(\.realce) private var realce
+    var body: some View { if Epoca.on { antiga } else { nova } }
+    /// Em maiúsculas pequenas e abertas, com a seta colada no nome.
+    private var antiga: some View {
+        let n = HStack(spacing: 5) { Text(t.uppercased()).font(.geist(11.5, 500)).tracking(2.5).lineLimit(1); if r != nil { Image(systemName: "chevron.right").font(.system(size: 11.5, weight: .regular)) } }.foregroundStyle(realce ?? .tinto)
+        return Group { if let r { NavigationLink(value: r) { n.contentShape(Rectangle()) }.buttonStyle(Toque()) } else { n } }.padding(.horizontal, margem).frame(maxWidth: .infinity, alignment: .leading).accessibilityLabel(t).accessibilityAddTraits(.isHeader)
+    }
+    private var nova: some View {
         Group { if Epoca.on, let r { HStack { Text(t); Spacer(); NavigationLink(value: r) { HStack(spacing: 4) { Text(tr("See All", "Ver tudo")).font(.geist(14)); Ic("caret-right", 11) }.foregroundStyle(Color.tinta) }.buttonStyle(Toque()) } } else if let r { NavigationLink(value: r) { HStack(spacing: 6) { Text(t); Ic("caret-right", 15).foregroundStyle(Color.t2) } }.buttonStyle(Toque(escala: 0.98)) } else { Text(t) } }
             .font(.geist(Epoca.on ? 17 : 20, 650)).padding(.horizontal, margem).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
     }
@@ -178,7 +193,7 @@ struct Duotom: View {
         let a = Color(hex: cor.first ?? "#8a8f98"), b = Color(hex: cor.last ?? "#30343b")
         Color.black.frame(height: alto).overlay { CapaCheia(c: c).grayscale(1).contrast(1.25) }.overlay { Rectangle().fill(b).blendMode(.screen) }.overlay { Rectangle().fill(a).blendMode(.multiply) }.compositingGroup()
             .overlay(alignment: .bottomLeading) { Text(t).font(.geist(letra, 650)).foregroundStyle(.white).lineLimit(2).shadow(color: .black.opacity(0.45), radius: 5, y: 1).padding(12) }
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous)).contentShape(Rectangle())
+            .clipShape(RoundedRectangle(cornerRadius: Epoca.on ? 0 : 11, style: .continuous)).contentShape(Rectangle())
     }
 }
 /// A capa preenchendo o espaço que tiver, cortando o que sobra. Com `viva`, a que se mexe entra por cima quando existir.

@@ -20,8 +20,8 @@ struct Faxina: View {
             case 3: Vazio(ic: "wifi-high", t: tr("The server didn't answer", "O servidor não respondeu"), s: erro)
             default: if i < l.count { mesa } else { fim }
             }
-        }.frame(maxWidth: .infinity, maxHeight: .infinity).navigationTitle(tr("Clean up", "Faxina")).navigationBarTitleDisplayMode(.inline).naCor(l.indices.contains(i) ? l[i].c : "")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { volta() } label: { Text(tr("Undo", "Desfazer")).font(.geist(16, 600)) }.tint(Color.tinta).disabled(feitas.isEmpty || voando).opacity(feitas.isEmpty ? 0 : 1).accessibilityHidden(feitas.isEmpty) } }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity).navigationTitle(tr("Clean Up", "Faxina")).navigationBarTitleDisplayMode(.inline).naCor(l.indices.contains(i) ? l[i].c : "")
+        .toolbar { if !Epoca.on || !feitas.isEmpty { ToolbarItem(placement: .topBarTrailing) { Button { volta() } label: { Text(tr("Undo", "Desfazer")).font(.geist(16, 600)) }.tint(Color.tinta).disabled(feitas.isEmpty || voando).opacity(feitas.isEmpty ? 0 : 1).accessibilityHidden(feitas.isEmpty) } } }
         .task { if estado != 1 { await abre() } }
         .onDisappear { if feitas.contains(where: \.sai) { let f = fila; Task { await f?.value; await Acervo.eu.abre() } } }
     }
@@ -43,7 +43,7 @@ struct Faxina: View {
                 VStack(spacing: 4) { Text(x.t).font(.geist(22, 680)).lineLimit(1); Text(x.a).font(.geist(16)).foregroundStyle(.tinto.opacity(0.75)).lineLimit(1); Text(Self.conta(x)).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }.padding(.horizontal, margem)
                 HStack(spacing: 34) {
                     bola("trash", tr("Goes", "Sai"), false) { decide(true) }
-                    bola(tocaEssa(x) ? "pause-fill" : "play-fill", tr("Listen", "Ouvir"), true) { if tocaEssa(x) || Tocador.eu.atual == x { Tocador.eu.alterna() } else { Tocador.eu.toca([x], de: tr("Clean up", "Faxina"), s: min(45, x.s * 0.3)) } }
+                    bola(tocaEssa(x) ? "pause-fill" : "play-fill", tr("Listen", "Ouvir"), true) { if tocaEssa(x) || Tocador.eu.atual == x { Tocador.eu.alterna() } else { Tocador.eu.toca([x], de: tr("Clean Up", "Faxina"), s: min(45, x.s * 0.3)) } }
                     bola("check", tr("Stays", "Fica"), false) { decide(false) }
                 }.padding(.vertical, 22)
             }.frame(maxWidth: .infinity)
@@ -98,11 +98,11 @@ struct PaginaMes: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) { Ficha(t: tr("This month", "Este mês"), on: q == 0) { q = 0 }; Ficha(t: tr("Last month", "Mês passado"), on: q == 1) { q = 1 } }.padding(.horizontal, margem).padding(.top, 4)
+                if Epoca.on { Segmentos(l: [(0, tr("This Month", "Este mês")), (1, tr("Last Month", "Mês passado"))], v: $q).padding(.horizontal, margem).padding(.top, 10).padding(.bottom, 4) } else { HStack(spacing: 8) { Ficha(t: tr("This month", "Este mês"), on: q == 0) { q = 0 }; Ficha(t: tr("Last month", "Mês passado"), on: q == 1) { q = 1 } }.padding(.horizontal, margem).padding(.top, 4) }
                 if let m { if let x = m.l.first { cheio(m, x) } else { Vazio(ic: "headphones", t: tr("Nothing played in \(m.nome)", "Nada ouvido em \(m.nome)"), s: tr("The songs you play show up here.", "As músicas que você ouvir aparecem aqui.")).padding(.top, 80) } }
                 else if !erro.isEmpty { Vazio(ic: "wifi-high", t: tr("The server didn't answer", "O servidor não respondeu"), s: erro).padding(.top, 80) } else { ProgressView().frame(maxWidth: .infinity).padding(.top, 180) }
             }.padding(.bottom, 26)
-        }.navigationTitle(tr("Your month", "Seu mês")).navigationBarTitleDisplayMode(.inline).naCor(m?.l.first?.c ?? "")
+        }.navigationTitle(tr("Your Month", "Seu mês")).navigationBarTitleDisplayMode(.inline).naCor(m?.l.first?.c ?? "")
         .toolbar { if let foto { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Image(uiImage: foto), preview: SharePreview(m?.nome ?? "", image: Image(uiImage: foto))) { Ic("export", 20) }.tint(Color.tinta) } } }
         .task(id: q) { m = nil; foto = nil; erro = ""; do { let r = try await Self.conta(q); if Task.isCancelled { return }; m = r; if let x = r.l.first { foto = await Cartoes.mes(r, x) } } catch { if !Task.isCancelled { erro = Casa.motivo(error) } } }
     }
@@ -112,14 +112,14 @@ struct PaginaMes: View {
         } else {
         HStack(alignment: .center, spacing: 18) {
             Capa(c: x.c, lado: 132, raio: 10, grande: true).sombra(0.35, 16, 8)
-            VStack(alignment: .leading, spacing: 5) { Text(m.nome).font(.geist(29, 720)).lineLimit(1).minimumScaleFactor(0.7); Text(horas(m.min * 60)).font(.geist(17, 550)); if let a = m.ar.first { Text(tr("Mostly with \(a.n)", "Quase sempre com \(a.n)")).font(.geist(15)).foregroundStyle(Color.t2).lineLimit(2) } }.frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: 5) { Text(m.nome).font(.geist(29, 720)).lineLimit(1).minimumScaleFactor(0.7); Text(horas(m.min * 60)).font(.geist(17, 560)); if let a = m.ar.first { Text(tr("Mostly with \(a.n)", "Quase sempre com \(a.n)")).font(.geist(15)).foregroundStyle(Color.t2).lineLimit(2) } }.frame(maxWidth: .infinity, alignment: .leading)
         }.padding(.horizontal, margem).padding(.top, 20)
         Trio(l: m.l, de: m.nome, tinta: .black).frame(maxWidth: .infinity).padding(.top, 20)
         }
         Cabeca(t: tr("Most played", "Mais ouvidas")).padding(.top, 26)
         VStack(spacing: 0) { ForEach(Array(m.l.prefix(10).enumerated()), id: \.element.id) { i, y in if i > 0 { Traco() }; Linha(x: y) { Tocador.eu.toca(m.l, i, de: m.nome) } } }.padding(.horizontal, margem).padding(.top, 6)
-        if m.ar.count > 1 { Cabeca(t: tr("Who kept you company", "Quem te acompanhou")).padding(.top, 24).padding(.bottom, 12)
-            Fita(vao: 14) { ForEach(m.ar.prefix(12)) { o in NavigationLink(value: Rota.artista(o.n)) { VStack(spacing: 7) { Capa(c: o.c, lado: 104, raio: 52); Text(o.n).font(.geist(14, 550)).lineLimit(1).frame(width: 104) } }.buttonStyle(Toque(escala: 0.96)) } } }
+        if m.ar.count > 1 { Cabeca(t: tr("Who kept you company", "Quem te acompanhou")).padding(.top, 24).padding(.bottom, Epoca.on ? 5 : 12)
+            if Epoca.on { ForEach(m.ar.prefix(12)) { o in Fileira(r: .artista(o.n), c: o.c, t: o.n, s: "") { EmptyView() } } } else { Fita(vao: 14) { ForEach(m.ar.prefix(12)) { o in NavigationLink(value: Rota.artista(o.n)) { VStack(spacing: 7) { Capa(c: o.c, lado: 104, raio: 52); Text(o.n).font(.geist(14, 560)).lineLimit(1).frame(width: 104) } }.buttonStyle(Toque(escala: 0.96)) } } } }
     }
     /// 0 é este mês, 1 é o passado: a conta até o começo dele, menos a do mês de agora.
     static func conta(_ q: Int) async throws -> Mes {
@@ -145,7 +145,7 @@ struct PaginaMes: View {
         return foto(ZStack {
             LinearGradient(colors: [t.alto, t.fundo, t.baixo], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 0) {
-                Text(m.nome).font(.geist(40, 740)); Text(horas(m.min * 60)).font(.geist(19, 550)).foregroundStyle(.white.opacity(0.75)).padding(.bottom, 22)
+                Text(m.nome).font(.geist(40, 740)); Text(horas(m.min * 60)).font(.geist(19, 560)).foregroundStyle(.white.opacity(0.75)).padding(.bottom, 22)
                 if let c { Image(uiImage: c).resizable().scaledToFill().frame(width: 296, height: 296).clipShape(RoundedRectangle(cornerRadius: 14)) }
                 VStack(alignment: .leading, spacing: 9) { ForEach(Array(m.l.prefix(5).enumerated()), id: \.element.id) { i, y in HStack(spacing: 12) { Text("\(i + 1)").font(.geist(16, 700)).frame(width: 14); VStack(alignment: .leading, spacing: 0) { Text(y.t).font(.geist(15.5, 600)); Text(y.a).font(.geist(12.5)).foregroundStyle(.white.opacity(0.7)) }.lineLimit(1) } } }.padding(.top, 22); Spacer(minLength: 0)
             }.padding(32)
@@ -158,6 +158,7 @@ struct FazCartao: View {
     @State private var alto = true
     @State private var capa: UIImage?
     @State private var tom = Tom()
+    @State private var p = Paleta(fundo: [0.1, 0.1, 0.12], nome: [1, 1, 1])
     @State private var letra: Letra?
     @State private var de: Int?
     @State private var q = 1
@@ -166,39 +167,71 @@ struct FazCartao: View {
     private var tam: CGSize { alto ? CGSize(width: 360, height: 640) : CGSize(width: 360, height: 360) }
     private var versos: [Verso] { letra?.versos.filter { !$0.t.trimmingCharacters(in: .whitespaces).isEmpty } ?? [] }
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                GeometryReader { g in let k = min((g.size.width - margem * 2) / tam.width, g.size.height / tam.height); cartao.frame(width: tam.width, height: tam.height).clipShape(RoundedRectangle(cornerRadius: 18 / k)).overlay { RoundedRectangle(cornerRadius: 18 / k).strokeBorder(.white.opacity(0.14), lineWidth: 1 / k) }.scaleEffect(k).frame(width: g.size.width, height: g.size.height) }.frame(minHeight: 200).padding(.vertical, 12)
-                if !versos.isEmpty {
-                    HStack { Text(tr("Pick a line", "Escolha um verso")).font(.geist(15, 600)); Spacer(); if de != nil { Button(tr("No lyrics", "Sem letra")) { de = nil }.font(.geist(14.5, 600)).foregroundStyle(Color.t2) } }.padding(.horizontal, margem).padding(.bottom, 4)
-                    ScrollView { LazyVStack(alignment: .leading, spacing: 0) { ForEach(Array(versos.enumerated()), id: \.offset) { i, v in let on = de.map { i >= $0 && i < $0 + q } ?? false
-                        Button { toca(i) } label: { Text(v.t).font(.geist(16.5, on ? 650 : 450)).foregroundStyle(.white.opacity(on ? 1 : 0.5)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain) } }.padding(.horizontal, margem) }.frame(height: 190)
-                }
-            }.foregroundStyle(.white).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(tr("Close", "Fechar")) { fecha() } }
-                ToolbarItem(placement: .principal) { Picker(tr("Format", "Formato"), selection: $alto) { Text("Story").tag(true); Text("Post").tag(false) }.pickerStyle(.segmented).frame(width: 150) }
-                ToolbarItem(placement: .confirmationAction) { if let pronta { ShareLink(item: Image(uiImage: pronta), preview: SharePreview(x.t, image: Image(uiImage: pronta))) { Text(tr("Send", "Enviar")).fontWeight(.semibold) } } }
-            }
-            .task { tom = await Capas.eu.tom(x.c); capa = await Capas.eu.pega(x.c, 720); letra = await Acervo.eu.letra(x); refaz() }
+        Group { if Epoca.on { antigo } else { novo } }
+            .task { tom = await Capas.eu.tom(x.c); capa = await Capas.eu.pega(x.c, 1080); if let q = await Paleta.de(x.c) { p = q }; letra = await Acervo.eu.letra(x); refaz() }
             .onChange(of: alto) { refaz() }.onChange(of: de) { refaz() }.onChange(of: q) { refaz() }
+    }
+    private var novo: some View {
+        NavigationStack {
+            VStack(spacing: 0) { mostra(18); if !versos.isEmpty { escolhe.frame(height: 230) } }.foregroundStyle(.white).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button(tr("Close", "Fechar")) { fecha() } }
+                    ToolbarItem(placement: .principal) { Picker(tr("Format", "Formato"), selection: $alto) { Text("Story").tag(true); Text("Post").tag(false) }.pickerStyle(.segmented).frame(width: 150) }
+                    ToolbarItem(placement: .confirmationAction) { manda { Text(tr("Send", "Enviar")).fontWeight(.semibold) } }
+                }
         }.presentationBackground { LinearGradient(colors: [tom.fundo, tom.baixo], startPoint: .top, endPoint: .bottom).overlay(.black.opacity(0.25)).ignoresSafeArea() }.presentationDragIndicator(.visible)
+    }
+    private var antigo: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Segmentos(l: [(true, "Story"), (false, "Post")], v: $alto).frame(width: 170)
+                HStack { Button { fecha() } label: { Text(tr("Cancel", "Cancelar")).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(.plain); Spacer(); manda { Text(tr("Send", "Enviar")).font(.geist(17, 550)).frame(height: 44).contentShape(Rectangle()) } }.font(.geist(17)).foregroundStyle(Color.rosa)
+            }.padding(.horizontal, margem).frame(height: 48).background(Color.barraAlta).overlay(alignment: .bottom) { Rectangle().fill(.tinto.opacity(0.3)).frame(height: 0.5) }
+            mostra(0).background(Color.mesa)
+            if !versos.isEmpty { escolhe.frame(height: 270).background(Color.papel).overlay(alignment: .top) { Color.risco.frame(height: 0.5) } }
+        }.foregroundStyle(.tinto).presentationBackground(Color.mesa).presentationDragIndicator(.hidden).presentationCornerRadius(4)
+    }
+    @ViewBuilder private func manda<V: View>(@ViewBuilder _ v: () -> V) -> some View { if let pronta { ShareLink(item: Image(uiImage: pronta), preview: SharePreview(x.t, image: Image(uiImage: pronta)), label: v) } }
+    /// Como a imagem vai sair, do tamanho que couber.
+    private func mostra(_ r: CGFloat) -> some View {
+        GeometryReader { g in let k = max(0.1, min((g.size.width - margem * 2) / tam.width, g.size.height / tam.height)); cartao.frame(width: tam.width, height: tam.height).clipShape(RoundedRectangle(cornerRadius: r / k)).shadow(color: .black.opacity(0.28), radius: 9 / k, y: 3 / k).scaleEffect(k).frame(width: g.size.width, height: g.size.height) }.frame(minHeight: 200).padding(.vertical, 16)
+    }
+    private var escolhe: some View {
+        VStack(spacing: 0) {
+            HStack { if Epoca.on { Text(tr("PICK A LINE", "ESCOLHA UM VERSO")).font(.geist(12.5)).tracking(1.7) } else { Text(tr("Pick a line", "Escolha um verso")).font(.geist(15, 600)) }; Spacer(); if de != nil { Button { de = nil } label: { Text(tr("No Lyrics", "Sem letra")).font(.geist(Epoca.on ? 12.5 : 14.5)).foregroundStyle(Epoca.on ? Color.rosa : .white.opacity(0.7)).frame(height: 40).contentShape(Rectangle()) }.buttonStyle(.plain) } }.padding(.horizontal, margem).frame(height: 40)
+            ScrollView { LazyVStack(alignment: .leading, spacing: 0) { ForEach(Array(versos.enumerated()), id: \.offset) { i, v in
+                let on = de.map { i >= $0 && i < $0 + q } ?? false
+                Button { toca(i) } label: { HStack(spacing: 8) { Text(v.t).font(.geist(Epoca.on ? 15 : 16.5, on && !Epoca.on ? 650 : 400)).multilineTextAlignment(.leading).opacity(on || Epoca.on ? 1 : 0.55); Spacer(minLength: 0); if on { Image(systemName: "checkmark").font(.system(size: 14, weight: .medium)).foregroundStyle(Epoca.on ? Color.rosa : .white) } }.padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                if Epoca.on { Traco(recuo: 0).padding(.trailing, -margem) }
+            } }.padding(.horizontal, margem) }
+        }
     }
     /// O verso tocado começa o trecho; tocar num dos três seguintes estica até ele.
     private func toca(_ i: Int) { if let d = de, i > d, i < d + 4, i >= d + q { q = i - d + 1 } else if de == i, q == 1 { de = nil } else { de = i; q = 1 } }
     private func refaz() { pronta = Cartoes.foto(cartao, tam) }
-    @ViewBuilder private var arte: some View { if let capa { Image(uiImage: capa).resizable().scaledToFill() } else { Color.white.opacity(0.1) } }
+    @ViewBuilder private var arte: some View { if let capa { Image(uiImage: capa).resizable().interpolation(.high).scaledToFill() } else { Color.gray.opacity(0.3) } }
+    /// A capa inteira que se desfaz na cor dela, e embaixo o verso ou o nome. As cores saem da capa, então a letra lê em qualquer tema.
     private var cartao: some View {
-        ZStack {
-            LinearGradient(colors: [tom.alto, tom.fundo, tom.baixo], startPoint: .top, endPoint: .bottom)
-            if let d = de, d < versos.count {
+        let fundo = Paleta.cor(p.fundo), letras = Color(white: p.escura ? 1 : 0.07), forte = Epoca.on ? 550 : 700
+        let linhas = de.map { d in (d..<min(versos.count, d + q)).filter { $0 < versos.count }.map { versos[$0].t } } ?? [], n = linhas.reduce(0) { $0 + $1.count } + linhas.count * 8
+        let corpo: CGFloat = (n < 40 ? 33 : n < 80 ? 28 : n < 130 ? 23 : 19) * (alto ? 1 : 0.86)
+        let nomes = VStack(alignment: .leading, spacing: 2) { Text(x.t).font(.geist(15, forte)); Text(x.a).font(.geist(13)).foregroundStyle(Paleta.cor(p.nome)) }.lineLimit(1)
+        let verso = VStack(alignment: .leading, spacing: corpo * 0.3) { ForEach(Array(linhas.enumerated()), id: \.offset) { Text($1).font(.geist(corpo, forte)).fixedSize(horizontal: false, vertical: true) } }
+        return ZStack(alignment: .top) {
+            fundo
+            if alto {
+                arte.frame(width: 360, height: 360).clipped().mask { LinearGradient(stops: [.init(color: .black, location: linhas.isEmpty ? 0.8 : 0.5), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
                 VStack(alignment: .leading, spacing: 0) {
-                    Spacer(minLength: 0); VStack(alignment: .leading, spacing: alto ? 12 : 7) { ForEach(d..<min(versos.count, d + q), id: \.self) { Text(versos[$0].t).font(.geist(alto ? 31 : 25, 700)).lineLimit(4).minimumScaleFactor(0.6) } }; Spacer(minLength: 12)
-                    HStack(spacing: 12) { arte.frame(width: 50, height: 50).clipShape(RoundedRectangle(cornerRadius: 7)); VStack(alignment: .leading, spacing: 1) { Text(x.t).font(.geist(15.5, 650)); Text(x.a).font(.geist(13.5)).foregroundStyle(.white.opacity(0.7)) }.lineLimit(1) }
-                }.padding(30).frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer(minLength: 0)
+                    if linhas.isEmpty { Text(x.t).font(.geist(31, forte)).lineLimit(3).minimumScaleFactor(0.7); Text(x.a).font(.geist(18)).foregroundStyle(Paleta.cor(p.nome)).lineLimit(1).padding(.top, 6); if !x.al.isEmpty { Text(x.al).font(.geist(14)).opacity(0.6).lineLimit(1).padding(.top, 4) } } else { verso; nomes.padding(.top, 26) }
+                }.padding(.horizontal, 28).padding(.bottom, linhas.isEmpty ? 84 : 52).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            } else if linhas.isEmpty {
+                arte.frame(width: 360, height: 360).clipped()
+                LinearGradient(stops: [.init(color: fundo.opacity(0), location: 0.45), .init(color: fundo, location: 0.92)], startPoint: .top, endPoint: .bottom)
+                nomes.padding(24).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             } else {
-                VStack(alignment: .leading, spacing: 0) { arte.frame(width: alto ? 300 : 232, height: alto ? 300 : 232).clipShape(RoundedRectangle(cornerRadius: 14)).sombra(0.35, 20, 10); Text(x.t).font(.geist(alto ? 25 : 19, 700)).lineLimit(alto ? 2 : 1).padding(.top, alto ? 24 : 14); Text(x.a).font(.geist(alto ? 17 : 14.5)).foregroundStyle(.white.opacity(0.72)).lineLimit(1).padding(.top, 2) }.frame(width: alto ? 300 : 232, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) { Spacer(minLength: 0); verso; Spacer(minLength: 0); HStack(spacing: 11) { arte.frame(width: 46, height: 46).clipShape(RoundedRectangle(cornerRadius: Epoca.on ? 0 : 6)); nomes } }.padding(26).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
-        }.foregroundStyle(.white)
+        }.foregroundStyle(letras).clipped()
     }
 }

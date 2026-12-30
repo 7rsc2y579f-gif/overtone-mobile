@@ -9,6 +9,8 @@ struct Amigo: Identifiable, Equatable { let id, nome: String, visto: Double, viv
     var junto = true, estante = true
     /// A amizade acabou do lado dele: só um convite novo refaz.
     var nega = false
+    /// Veio do PC, e o amigo ainda não aceitou este iPhone.
+    var falta = false
     var cara = ""
     /// A última que ele ouviu, e quando.
     var ult: Musica? = nil, ultEm = 0.0
@@ -125,6 +127,8 @@ extension Musica {
         if v, fundo == .invalid, ligado, Date.now.timeIntervalSince(convidei) < 600 || !espera.isEmpty { fundo = UIApplication.shared.beginBackgroundTask { MainActor.assumeIsolated { Amigos.eu.segura(false) } } }
         else if !v, fundo != .invalid { UIApplication.shared.endBackgroundTask(fundo); fundo = .invalid }
     }
+    /// Os amigos que já são do PC da pessoa.
+    func traz(_ l: [[String: String]]) async { await liga(); do { _ = try await Self.fala(["o": "traz", "l": l], em: ordem); await renova() } catch { Recado.eu.diz(Casa.motivo(error)) } }
     func larga(espera id: String) { manda(["o": "larga_espera", "id": id]) { Task { await Amigos.eu.renova() } } }
     func liga() async {
         if ligado || ligando || Casa.demo { return }; ligando = true; erro = ""; defer { ligando = false }
@@ -189,7 +193,7 @@ extension Musica {
         espera = o["espera"] as? [String] ?? []
         l = v("amigos").map { a in
             let g = a["agora"] as? [String: Any]; let q = g.flatMap { t($0, "t").isEmpty ? nil : Ouvindo(t: t($0, "t"), a: t($0, "a"), c: t($0, "c").isEmpty ? "" : "am:" + t($0, "c"), s: n($0, "s"), d: n($0, "d"), toca: b($0, "toca")) }
-            return Amigo(id: t(a, "id"), nome: t(a, "nome").isEmpty ? tr("Friend", "Amigo") : t(a, "nome"), visto: n(a, "visto"), vivo: b(a, "vivo"), agora: q, junto: a["junto"] as? Bool ?? true, estante: a["estante"] as? Bool ?? true, nega: b(a, "nega"), cara: t(a, "cara"), ult: (a["ult"] as? [String: Any]).map(musica), ultEm: n(a, "ult_em"),
+            return Amigo(id: t(a, "id"), nome: t(a, "nome").isEmpty ? tr("Friend", "Amigo") : t(a, "nome"), visto: n(a, "visto"), vivo: b(a, "vivo"), agora: q, junto: a["junto"] as? Bool ?? true, estante: a["estante"] as? Bool ?? true, nega: b(a, "nega"), falta: b(a, "falta"), cara: t(a, "cara"), ult: (a["ult"] as? [String: Any]).map(musica), ultEm: n(a, "ult_em"),
                 gostaAl: musicas((a["gosta"] as? [String: Any])?["al"]), gostaMu: musicas((a["gosta"] as? [String: Any])?["mu"]), gostaAr: (a["gosta"] as? [String: Any])?["ar"] as? [String] ?? [])
         }.sorted { ($0.vivo ? 1 : 0, $0.visto) > ($1.vivo ? 1 : 0, $1.visto) }
         listas = v("listas").map { x in

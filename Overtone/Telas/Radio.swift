@@ -41,12 +41,17 @@ import SwiftUI
 struct Radio: View {
     @State private var dedo: CGFloat = 0
     private let passo: CGFloat = 150
-    var body: some View {
+    var body: some View { if Epoca.on { antiga } else { nova } }
+    private var antiga: some View {
+        let s = Sintonia.eu
+        return Group { if s.fora { Descobertas() } else { RadioAntiga() } }.comBarra { BarraAntiga(mais: s.fora ? AnyView(Button { s.fora = false } label: { Text(tr("Done", "Pronto")).font(.geist(17)).foregroundStyle(Color.rosa).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(.plain)) : nil) { NomeBarra(t: s.fora ? tr("Discover", "Descobrir") : tr("Radio", "Rádio")) } }.foregroundStyle(.tinto).naCor("").task(id: Acervo.eu.musicas.count) { s.monta() }
+    }
+    @ViewBuilder private var nova: some View {
         let s = Sintonia.eu, a = Acervo.eu, p = s.pontos.indices.contains(s.n) ? s.pontos[s.n] : nil
         VStack(spacing: 0) {
             Titulo(t: tr("Radio", "Rádio"), fio: false)
-            Duas(a: tr("From your library", "Do seu acervo"), b: tr("Discover", "Descobertas"), segunda: Binding(get: { s.fora }, set: { s.fora = $0 })).padding(.horizontal, margem).padding(.top, Epoca.on ? 2 : 8).padding(.bottom, Epoca.on ? 9 : 0).modifier(NaBarra())
-            if s.fora { Descobertas() } else if a.musicas.isEmpty { Espera(); Spacer() } else if Epoca.on { RadioAntiga() } else if let p { dial(s, p) } else { Spacer() }
+            Duas(a: tr("From your library", "Do seu acervo"), b: tr("Discover", "Descobertas"), segunda: Binding(get: { s.fora }, set: { s.fora = $0 })).padding(.horizontal, margem).padding(.top, 8)
+            if s.fora { Descobertas() } else if a.musicas.isEmpty { Espera(); Spacer() } else if let p { dial(s, p) } else { Spacer() }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).naCor(s.fora ? s.novas.first?.capa ?? p?.x.c ?? "" : p?.x.c ?? "").task(id: a.musicas.count) { s.monta() }.toolbar(.hidden, for: .navigationBar)
     }
     private func dial(_ s: Sintonia, _ p: Sintonia.Ponto) -> some View {
@@ -110,7 +115,7 @@ private struct Descobertas: View {
                 if s.novas.isEmpty { if s.erro.isEmpty && !Casa.demo { ProgressView(tr("Looking for songs like yours", "Procurando músicas parecidas com as suas")).padding(.top, 90) } else { Vazio(ic: "radio", t: tr("Nothing here right now", "Nada por aqui agora"), s: s.erro) } }
                 ForEach(s.novas) { x in LinhaZ(x: x, sub: x.por.isEmpty ? x.a : x.a) }
                 if !s.novas.isEmpty { Button { Task { await s.descobre(outra: true) } } label: { Text(tr("Bring others", "Trazer outras")).font(.geist(15.5, 600)).padding(.horizontal, 22).frame(height: 44).placa(0.14, .botao) }.buttonStyle(Toque()).padding(.vertical, 24) }
-            }.padding(.horizontal, margem).padding(.top, 14)
+            }.padding(.horizontal, margem).padding(.top, Epoca.on ? 0 : 14)
         }.task { if s.novas.isEmpty { await s.descobre() } }.onDisappear { Quero.eu.cala() }
     }
 }

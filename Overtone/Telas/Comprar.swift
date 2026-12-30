@@ -68,10 +68,10 @@ struct LinhaZ: View {
         let q = Quero.eu, toca = q.ouvindo == x.id
         HStack(spacing: 12) {
             Capa(c: x.capa, lado: 52, raio: 7).grayscale(apagada ? 1 : 0).brightness(apagada ? -0.12 : 0)
-            VStack(alignment: .leading, spacing: 2) { Text(x.t).font(.geist(16, 550)); Text(sub.isEmpty ? x.a : sub).font(.geist(13.5)).foregroundStyle(.tinto.opacity(0.62)) }.lineLimit(1); Spacer(minLength: 0)
-            if !lista, Epoca.on { let tem = q.tem(x); Button { if !tem { q.guarda(x) } } label: { Text(tem ? tr("SAVED", "GUARDADA") : tr("SAVE", "GUARDAR")).font(.geist(11.5, 700)).padding(.horizontal, 9).frame(height: 25).relevo(!tem, 4).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).fixedSize() } else if !lista { let tem = q.tem(x); BotaoIc(ic: tem ? "check" : "plus", nome: tem ? tr("Saved", "Guardada") : tr("Buy later", "Comprar depois"), tam: 20, area: 40) { if !tem { q.guarda(x) } } }
+            VStack(alignment: .leading, spacing: 2) { Text(x.t).font(.geist(Epoca.on ? 16.5 : 16, Epoca.on ? 400 : 550)); Text(sub.isEmpty ? x.a : sub).font(.geist(13.5)).foregroundStyle(.tinto.opacity(0.62)) }.lineLimit(1); Spacer(minLength: 0)
+            if !lista, Epoca.on { let tem = q.tem(x); Button { if !tem { q.guarda(x) } } label: { Text(tem ? tr("SAVED", "GUARDADA") : tr("SAVE", "GUARDAR")).font(.geist(12, 560)).foregroundStyle(tem ? Color.t2 : Color.rosa).padding(.horizontal, 9).frame(height: 26).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(tem ? Color.t3 : Color.rosa, lineWidth: 1)).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).fixedSize() } else if !lista { let tem = q.tem(x); BotaoIc(ic: tem ? "check" : "plus", nome: tem ? tr("Saved", "Guardada") : tr("Buy Later", "Comprar depois"), tam: 20, area: 40) { if !tem { q.guarda(x) } } }
             Button { q.ouve(x) } label: { Ic(toca ? "pause-fill" : "play-fill", Epoca.on ? 11 : 15).frame(width: Epoca.on ? 28 : 34, height: Epoca.on ? 28 : 34).placa(toca ? 0.32 : 0.15, .redondo).overlay { if Epoca.on { Circle().strokeBorder(Color.rosa, lineWidth: 1) } }.frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(toca ? tr("Stop preview", "Parar o trecho") : tr("Hear a preview", "Ouvir um trecho"))
-        }.frame(height: 66)
+        }.frame(height: Epoca.on ? 64 : 66).overlay(alignment: .bottom) { if Epoca.on { Traco(recuo: 0).padding(.trailing, -margem) } }
     }
 }
 
@@ -89,14 +89,14 @@ struct ComprarDepois: View {
                 else if q.l.isEmpty { Vazio(ic: "shopping-bag", t: q.erro.isEmpty ? tr("Nothing to buy", "Nada pra comprar") : tr("I couldn't open the list", "Não consegui abrir a lista"), s: q.erro.isEmpty ? tr("Copy a song link in Apple Music or Deezer and come back here.", "Copie o link de uma música na Apple Music ou na Deezer e volte aqui.") : q.erro).padding(.top, 60) }
                 parte(tr("Want it badly", "Quero muito"), muito, false); parte(tr("Some other day", "Outro dia"), outro, !muito.isEmpty); parte(tr("Already yours", "Já é sua"), ja, false)
             }.padding(.horizontal, margem).padding(.vertical, 12)
-        }.refreshable { await q.abre() }.navigationTitle(tr("Buy later", "Comprar depois")).navigationBarTitleDisplayMode(.inline).naCor(ab.first?.capa ?? "")
+        }.refreshable { await q.abre() }.navigationTitle(tr("Buy Later", "Comprar depois")).navigationBarTitleDisplayMode(.inline).naCor(ab.first?.capa ?? "")
         .toolbar { if !ab.isEmpty { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: ab.compactMap { $0.link?.absoluteString }.joined(separator: "\n")) { Ic("export", 20) }.tint(Color.tinta).accessibilityLabel(tr("Send the links", "Enviar os links")) } } }
         .task { await q.abre() }.onAppear(perform: olha).onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in olha() }.onDisappear { q.cala() }
     }
     @ViewBuilder private func parte(_ t: String, _ l: [Quero.Item], _ apaga: Bool) -> some View {
         if !l.isEmpty {
-            Text(t).font(.geist(20, 650)).padding(.top, 14).padding(.bottom, 4)
-            ForEach(l) { x in let q = Quero.eu; LinhaZ(x: x, apagada: apaga, lista: true).contentShape(Rectangle()).contextMenu {
+            Group { if Epoca.on { Cabeca(t: t).padding(.horizontal, -margem) } else { Text(t).font(.geist(20, 650)) } }.padding(.top, 14).padding(.bottom, 4)
+            ForEach(l) { x in let q = Quero.eu; LinhaZ(x: x, apagada: apaga, lista: true).contentShape(Rectangle()).segura {
                 Button { q.forte(x) } label: { Label { Text(q.fortes.contains(x.id) ? tr("Some other day", "Deixar pra outro dia") : tr("Want it badly", "Quero muito")) } icon: { Image("heart") } }
                 if let u = x.link { Link(destination: u) { Label { Text(tr("Open in Apple Music", "Abrir na Apple Music")) } icon: { Image("shopping-bag") } } }
                 Button { q.feita(x) } label: { Label { Text(tr("I bought it", "Já comprei")) } icon: { Image("check") } }; Button(role: .destructive) { q.tira(x) } label: { Label { Text(tr("Remove", "Tirar da lista")) } icon: { Image("trash") } }
@@ -106,8 +106,8 @@ struct ComprarDepois: View {
     private var cartao: some View {
         HStack(spacing: 12) {
             Ic("link-simple", 22); VStack(alignment: .leading, spacing: 1) { Text(tr("Save the copied link?", "Guardar o link copiado?")).font(.geist(16, 600)); Text(tr("A song link, copied just now", "Um link que você copiou agora há pouco")).font(.geist(13)).foregroundStyle(.tinto.opacity(0.65)) }.lineLimit(1).minimumScaleFactor(0.8); Spacer(minLength: 0)
-            Button(action: guarda) { ZStack { if indo { ProgressView().tint(Color.sobre) } else { Text(tr("Save", "Guardar")).font(.geist(14.5, 600)) } }.foregroundStyle(.sobre).padding(.horizontal, 15).frame(height: 36).placa(1, .botao) }.buttonStyle(Toque()).disabled(indo)
-        }.padding(.horizontal, 14).padding(.vertical, 13).placa(0.14, .cartao(16))
+            Button(action: guarda) { ZStack { if indo { ProgressView().tint(Color.noCheio) } else { Text(tr("Save", "Guardar")).font(.geist(14.5, 600)) } }.foregroundStyle(Color.noCheio).padding(.horizontal, 15).frame(height: Epoca.on ? 30 : 36).placa(cheia, .botao) }.buttonStyle(Toque()).disabled(indo)
+        }.padding(.horizontal, Epoca.on ? 0 : 14).padding(.vertical, 13).placa(Epoca.on ? 0 : 0.14, .cartao(16)).overlay(alignment: .bottom) { if Epoca.on { Traco(recuo: 0).padding(.trailing, -margem) } }
     }
     /// Só pergunta ao iOS se há um link copiado. O conteúdo só é lido quando a pessoa toca em Guardar.
     private func olha() { let b = UIPasteboard.general; link = Casa.demo || (b.hasURLs && b.changeCount != vi) }

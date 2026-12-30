@@ -54,7 +54,7 @@ struct Tocando: View {
             .clipShape(RoundedRectangle(cornerRadius: baixa > 0 ? 44 : 0, style: .continuous)).offset(y: baixa).gesture(arrasta(H))
         }.ignoresSafeArea()
         .animation(.easeInOut(duration: 0.3), value: modo).foregroundStyle(.tinto)
-        .task { if Casa.demo, Demo.modo == "deitado" { try? await Task.sleep(for: .seconds(1)); for c in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) { c.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } } }
+        .task { if Casa.demo, Demo.modo == "deitado" { try? await Task.sleep(for: .seconds(1)); for c in cenasDaqui.compactMap({ $0 as? UIWindowScene }) { c.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } } }
         .task(id: x.c) { tom = await Capas.eu.tom(x.c); await Vivas.eu.deixa(x) }
         .sheet(isPresented: $onde) { OndeTocar() }
     }
@@ -114,13 +114,13 @@ struct Nome: View {
         let a = Acervo.eu, fav = a.favoritas.contains(x.id), t = Tocador.eu
         HStack(spacing: 6) {
             if !grande { Capa(c: x.c, lado: 66, raio: 8).padding(.trailing, 8) }
-            Menu {
+            Cardapio {
                 if let r = origem(t.de) { Button { Caminho.eu.vai(r) } label: { Label { Text(tr("Go to playlist", "Ir pra playlist")); Text(t.de) } icon: { Image("playlist") } } }
-                if let o = a.album(x) { Button { Caminho.eu.vai(.album(o.k)) } label: { Label { Text(tr("Go to album", "Ir pro álbum")); Text(o.t) } icon: { Image("disc") } } }
-                ForEach(x.ps, id: \.self) { n in if a.porArtista[n] != nil { Button { Caminho.eu.vai(.artista(n)) } label: { Label { Text(tr("Go to artist", "Ir pro artista")); Text(n) } icon: { Image("microphone-stage") } } } }
+                if let o = a.album(x) { Button { Caminho.eu.vai(.album(o.k)) } label: { Label { Text(tr("Go to Album", "Ir pro álbum")); Text(o.t) } icon: { Image("disc") } } }
+                ForEach(x.ps, id: \.self) { n in if a.porArtista[n] != nil { Button { Caminho.eu.vai(.artista(n)) } label: { Label { Text(tr("Go to Artist", "Ir pro artista")); Text(n) } icon: { Image("microphone-stage") } } } }
             } label: { VStack(alignment: .leading, spacing: grande ? 2 : 1) { Text(x.t.isEmpty ? " " : x.t).font(.geist(grande ? 23 : 18, 650)); Text(x.a).font(.geist(grande ? 17 : 15.5)).foregroundStyle(.tinto.opacity(0.66)) }.lineLimit(1).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain)
             if !x.deAmigo { BotaoIc(ic: fav ? "heart-fill" : "heart", nome: fav ? tr("Undo favorite", "Tirar das favoritas") : tr("Favorite", "Favoritar"), tam: 26) { a.favorita(x) }.contentTransition(.symbolEffect) }
-            Menu { MenuMusica(x: x, noPlayer: true) } label: { Ic("dots-three", 26).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(tr("More", "Mais"))
+            Cardapio { MenuMusica(x: x, noPlayer: true) } label: { Ic("dots-three", 26).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(tr("More", "Mais"))
         }.disabled(x.t.isEmpty)
     }
     private func origem(_ de: String) -> Rota? { let a = Acervo.eu; if Tocador.eu.longe != nil || de.isEmpty { return nil }; if let m = a.mixes.first(where: { $0.t == de }) { return .mix(m.k) }; if let p = a.playlists.first(where: { $0.n == de }) { return .lista(p.id) }; return de == tr("Favorite songs", "Favoritas") ? .favoritas : nil }
@@ -151,7 +151,7 @@ struct Controles: View {
                 Spacer(); BotaoIc(ic: "skip-forward-fill", nome: tr("Next", "Próxima"), tam: 36, area: 72) { t.proxima() }; Spacer() }.padding(.vertical, 10)
             HStack {
                 pe("quotes", tr("Lyrics", "Letra"), modo == .letra) { modo = modo == .letra ? .capa : .letra }; Spacer()
-                Button { onde = true } label: { HStack(spacing: 7) { Ic(t.longe == nil ? (Self.fone(t.saida) ? "headphones" : "airplay") : t.longe!.tipo == "iphone" ? "device-mobile" : "monitor", 24); if let d = t.longe { Text(tr("Playing on \(d.titulo)", "Tocando em \(d.titulo)")).font(.geist(13, 550)).lineLimit(1) } else if Self.fone(t.saida) { Text(t.saida).font(.geist(13, 500)).lineLimit(1) } }.foregroundStyle(.tinto.opacity(t.longe == nil ? 0.78 : 1)).padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Where to play", "Onde tocar"))
+                Button { onde = true } label: { HStack(spacing: 7) { Ic(t.longe == nil ? (Self.fone(t.saida) ? "headphones" : "airplay") : t.longe!.tipo == "iphone" ? "device-mobile" : "monitor", 24); if let d = t.longe { Text(tr("Playing on \(d.titulo)", "Tocando em \(d.titulo)")).font(.geist(13, 550)).lineLimit(1) } else if Self.fone(t.saida) { Text(t.saida).font(.geist(13, 500)).lineLimit(1) } }.foregroundStyle(.tinto.opacity(t.longe == nil ? 0.78 : 1)).padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Where to Play", "Onde tocar"))
                 Spacer(); pe("queue", tr("Queue", "Fila"), modo == .fila) { modo = modo == .fila ? .capa : .fila }.overlay(alignment: .topTrailing) { if modo != .fila, t.misturado || t.repetindo > 0 { Ic(t.repetindo == 2 ? "repeat-once" : t.repetindo == 1 ? "repeat" : "shuffle", 11).padding(4).placa(0.28, .redondo).offset(x: 5, y: -3).allowsHitTesting(false) } }
             }.padding(.horizontal, -9).padding(.top, 8)
         }
@@ -177,7 +177,7 @@ struct VistaFila: View {
                         let aqui = Baixados.eu.tem[x.id] != nil, some = t.tunel && !aqui
                         Button { t.vai(n) } label: { HStack(spacing: 12) { Capa(c: x.c, lado: 48, raio: 7); VStack(alignment: .leading, spacing: 1) { Text(x.t).font(.geist(15.5, 550)); Text(some ? tr("Comes back with the signal", "Volta quando tiver sinal") : x.a).font(.geist(13)).foregroundStyle(.tinto.opacity(0.6)) }.lineLimit(1); Spacer(minLength: 0); if t.tunel, aqui { Ic("arrow-line-down", 16).opacity(0.7).padding(.trailing, 10) } }.opacity(some ? 0.38 : 1).contentShape(Rectangle()) }.buttonStyle(.plain).disabled(some)
                             .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden).deleteDisabled(true)
-                            .contextMenu { Button(role: .destructive) { t.tira(n) } label: { Label { Text(tr("Remove from queue", "Tirar da fila")) } icon: { Image("minus-circle") } }; MenuMusica(x: x) }
+                            .segura { Button(role: .destructive) { t.tira(n) } label: { Label { Text(tr("Remove from Queue", "Tirar da fila")) } icon: { Image("minus-circle") } }; MenuMusica(x: x) }
                     }.onMove(perform: Amigos.eu.junto == nil ? { t.move($0, $1) } : nil)
                 }.listStyle(.plain).scrollContentBackground(.hidden).scrollIndicators(.hidden).environment(\.editMode, .constant(.active)).environment(\.defaultMinListRowHeight, 40).padding(.trailing, -14)
                     .mask { LinearGradient(stops: [.init(color: .black, location: 0.9), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
@@ -220,7 +220,7 @@ private struct Linha1: View {
     var body: some View { if Epoca.on { antiga } else { nova } }
     /// No antigo: centrada e lisa, com o verso de agora em rosa.
     private var antiga: some View {
-        VStack(spacing: 2) { Text(v.t.isEmpty ? "♪" : v.t).foregroundStyle(on ? Color.rosa : .tinto.opacity(longe == 0 ? 1 : 0.6)); if pron, !v.pronuncia.isEmpty { Text(v.pronuncia).font(.geist(14)).foregroundStyle(on ? Color.rosa.opacity(0.8) : Color.t2) } }
+        VStack(spacing: 2) { Text(v.t.isEmpty ? "♪" : v.t).foregroundStyle(.tinto.opacity(on || longe == 0 ? 1 : 0.55)); if pron, !v.pronuncia.isEmpty { Text(v.pronuncia).font(.geist(14)).foregroundStyle(Color.t2) } }
             .font(.geist(20, on ? 550 : 400)).multilineTextAlignment(.center).frame(maxWidth: .infinity).animation(.easeOut(duration: 0.25), value: on).contentShape(Rectangle())
     }
     private var nova: some View {
@@ -239,7 +239,7 @@ struct OndeTocar: View {
     var body: some View {
         let g = Ligados.eu, t = Tocador.eu
         ScrollView { VStack(alignment: .leading, spacing: 6) {
-            Text(tr("Where to play", "Onde tocar")).font(.geist(20, 650)).padding(.bottom, 8)
+            if Epoca.on { Text(tr("Where to Play", "Onde tocar")).font(.geist(17, 550)).frame(maxWidth: .infinity).padding(.bottom, 8) } else { Text(tr("Where to Play", "Onde tocar")).font(.geist(20, 650)).padding(.bottom, 8) }
             linha("device-mobile", tr("This iPhone", "Este iPhone"), t.longe == nil ? (!t.saida.isEmpty ? t.saida : t.tocando ? tr("Playing now", "Tocando agora") : tr("Paused", "Pausado")) : tr("Available", "Disponível"), t.longe == nil) { if let d = t.longe { Task { await g.trazPraCa(d) }; fecha() } }
             ForEach(g.outros.filter { $0.vivo || (!$0.id.isEmpty && Acervo.eu.porId[$0.id] != nil) }, id: \.ap) { d in
                 let on = d.ap == t.longe?.ap, x = Acervo.eu.porId[d.id]
@@ -247,9 +247,10 @@ struct OndeTocar: View {
             }
             if let d = t.longe { HStack(spacing: 12) { Ic("speaker-none", 18); Barra(v: d.vol, direto: true, nome: tr("Volume on \(d.titulo)", "Volume no \(d.titulo)")) { t.volumeLonge($0, d) }; Ic("speaker-high", 18) }.foregroundStyle(.tinto.opacity(0.75)).padding(.vertical, 8) }
             if g.outros.isEmpty { Text(tr("Open Overtone on your PC and it shows up here.", "Abra o Overtone no PC pra ele aparecer aqui.")).font(.geist(14)).foregroundStyle(Color.t2).padding(.vertical, 6) }
-            HStack(spacing: 14) { bola("airplay", false); VStack(alignment: .leading, spacing: 1) { Text("AirPlay").font(.geist(17, 550)); Text(tr("Speakers, TVs and headphones", "Caixas, TVs e fones")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 13).foregroundStyle(Color.t3) }.padding(.vertical, 8).overlay { AirPlay() }.accessibilityElement(children: .contain)
-        }.padding(24).frame(maxWidth: .infinity, alignment: .leading) }.modifier(FolhaNaCor()).presentationDetents([.height(min(560, 236 + 64 * CGFloat(g.outros.count) + (t.longe == nil ? 0 : 44)))]).presentationDragIndicator(.visible)
+            HStack(spacing: 14) { bola("airplay", false); VStack(alignment: .leading, spacing: 1) { Text("AirPlay").font(.geist(17, 560)); Text(tr("Speakers, TVs and headphones", "Caixas, TVs e fones")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 13).foregroundStyle(Color.t3) }.padding(.vertical, 8).overlay { AirPlay() }.accessibilityElement(children: .contain)
+        }.padding(24).frame(maxWidth: .infinity, alignment: .leading) }.modifier(FolhaNaCor()).presentationDetents([.height(min(560, 236 + 64 * CGFloat(g.outros.count) + (t.longe == nil ? 0 : 44)))]).presentationDragIndicator(Epoca.on ? .hidden : .visible).presentationCornerRadius(Epoca.on ? 4 : nil)
     }
-    private func bola(_ i: String, _ on: Bool) -> some View { Ic(i, 22).foregroundStyle(on ? Color.sobre : Color.tinta).frame(width: 46, height: 46).placa(on ? 1 : 0.1, .redondo) }
-    private func linha(_ i: String, _ t: String, _ s: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 14) { bola(i, on); VStack(alignment: .leading, spacing: 1) { Text(t).font(.geist(17, 550)).foregroundStyle(on ? Color.marca : .tinto); Text(s).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }; Spacer(); if on, Tocador.eu.anda { Pulso(anda: true).foregroundStyle(Color.marca) } }.padding(.vertical, 8).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.98)) }
+    @ViewBuilder private func bola(_ i: String, _ on: Bool) -> some View { if Epoca.on { Ic(i, 22).foregroundStyle(Color.t2).frame(width: 34, height: 40) } else { bolaNova(i, on) } }
+    private func bolaNova(_ i: String, _ on: Bool) -> some View { Ic(i, 22).foregroundStyle(on ? Color.sobre : Color.tinta).frame(width: 46, height: 46).placa(on ? 1 : 0.1, .redondo) }
+    private func linha(_ i: String, _ t: String, _ s: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 14) { bola(i, on); VStack(alignment: .leading, spacing: 1) { Text(t).font(.geist(17, 560)).foregroundStyle(on ? (Epoca.on ? Color.tinto : .marca) : .tinto); Text(s).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }; Spacer(); if on, Epoca.on { Image(systemName: "checkmark").font(.system(size: 17, weight: .medium)).foregroundStyle(Color.rosa) } else if on, Tocador.eu.anda { Pulso(anda: true).foregroundStyle(Color.marca) } }.padding(.vertical, 8).overlay(alignment: .bottom) { if Epoca.on { Traco(recuo: 0).padding(.trailing, -24) } }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.98)) }
 }

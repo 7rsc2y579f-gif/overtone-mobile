@@ -23,6 +23,6 @@ struct Letra: Sendable { var versos: [Verso]; var temTempo: Bool; var pronuncia:
 /// Pra onde dá pra ir dentro de uma aba.
 enum Rota: Hashable { case album(String), artista(String), mix(String), genero(String), epoca(String), lista(String), favoritas, playlists, artistas, albuns, musicas, generos, baixadas, adicionadas, recentes, ajustes, comprar, livros, livro(String), livrosServidor, faxina, mes, eq, amigos, amigosAjustes, amigo(String), conversa(String), dele(String, String), estante(String), listaJunto(String), dada(String), escondidas, versoes(String), descanso, ajuste(Ajuste) }
 /// As páginas de dentro dos Ajustes.
-enum Ajuste: String, Hashable { case visual, som, livros, capas, espaco, geral, servidor }
+enum Ajuste: String, Hashable { case visual, som, livros, capas, espaco, geral, servidor, tudo, perfil }
 
 struct Falha: LocalizedError { let texto: String; init(_ t: String) { texto = t }; var errorDescription: String? { texto } }

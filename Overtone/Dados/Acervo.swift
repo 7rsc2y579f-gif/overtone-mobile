@@ -53,7 +53,7 @@ import SwiftUI
                 break
             }
             if let f = try? await Casa.json("/fichas") { fi = f }
-            await monta()
+            await monta(); Task { await Perfil.eu.acerta() }
             if let b = try? JSONSerialization.data(withJSONObject: ["d": d, "fi": fi]) { try? b.write(to: arq, options: .atomic) }
         } catch { if musicas.isEmpty { estado = .falhou(Casa.motivo(error)) } }
     }
@@ -64,18 +64,26 @@ import SwiftUI
             let t = try JSONDecoder().decode(Tudo.self, from: try await Cerebro.eu.cru("carrega", String(decoding: b, as: UTF8.self)))
             porId = Dictionary(t.l.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); porAlbum = Dictionary(t.al.map { ($0.k, $0) }, uniquingKeysWith: { a, _ in a }); porArtista = Dictionary(t.ar.map { ($0.n, $0) }, uniquingKeysWith: { a, _ in a })
             musicas = t.l; albuns = t.al; artistas = t.ar.filter { !$0.so }; playlists = t.p; recentes = t.r; ordemFav = t.g; favoritas = Set(t.g); vezes = t.q; nomeGenero = t.gs
+            if let b = try? Data(contentsOf: Self.medidas) { _ = try? await Cerebro.eu.cru("aprende", String(decoding: b, as: UTF8.self)) }
             await sorteia(); estado = .pronto; Amigos.eu.bibliotecaMudou()
         } catch { if musicas.isEmpty { estado = .falhou("\(error)") } }
+    }
+    /// O que o PC mediu do som de cada música (batida, energia, timbre): com isso os mixes juntam as que soam parecido.
+    private static let medidas = Pasta.dados.appendingPathComponent("medidas.json")
+    func recebeMedidas(_ v: Any) async {
+        guard v is [String: Any], let b = try? JSONSerialization.data(withJSONObject: v) else { return }; try? b.write(to: Self.medidas, options: .atomic)
+        if !musicas.isEmpty { _ = try? await Cerebro.eu.cru("aprende", String(decoding: b, as: UTF8.self)); await sorteia() }
     }
     /// Os mixes mudam uma vez por dia.
     func sorteia() async {
         viDia = Date.now.formatted(.iso8601.year().month().day())
+        let _: Bool? = try? await Cerebro.eu.chama("gosto", Gosto.atual)
         mixes = ((try? await Cerebro.eu.chama("mixes", 0, como: [Grupo].self)) ?? []).map { m in var m = m; let v = m.l.filter { !Habito.eu.descansa($0) }; if !v.isEmpty { m.l = v }; return m }; generos = (try? await Cerebro.eu.chama("generos", 0)) ?? []; epocas = (try? await Cerebro.eu.chama("epocas", 0)) ?? []
         maisOuvidos = (try? await Cerebro.eu.chama("artistas", 16)) ?? []; unicas = (try? await Cerebro.eu.chama("versoes", musicas.map(\.id))) ?? musicas.map(\.id)
     }
     func voltou() async { if viDia != Date.now.formatted(.iso8601.year().month().day()), !musicas.isEmpty { await sorteia() }; await abre() }
     func trocaLingua() async { if !d.isEmpty { await monta() } }
-    func esquece() { d = [:]; fi = NSNull(); musicas = []; albuns = []; artistas = []; mixes = []; generos = []; epocas = []; playlists = []; recentes = []; porId = [:]; estado = .vazio; try? FileManager.default.removeItem(at: Pasta.dados.appendingPathComponent("lista.json")) }
+    func esquece() { d = [:]; fi = NSNull(); musicas = []; albuns = []; artistas = []; mixes = []; generos = []; epocas = []; playlists = []; recentes = []; porId = [:]; estado = .vazio; try? FileManager.default.removeItem(at: Pasta.dados.appendingPathComponent("lista.json")); try? FileManager.default.removeItem(at: Self.medidas) }
 
     // MARK: o que a pessoa muda
     private struct Gostos: Encodable { let q: [String: Int], g: [String] }

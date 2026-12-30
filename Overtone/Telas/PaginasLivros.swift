@@ -27,33 +27,34 @@ struct PaginaLivros: View {
     var body: some View {
         let e = Livros.eu, l = e.l, resto = Array(l.dropFirst()), casa = Servidor.eu.fora, fora = e.prontos.filter { p in !l.contains { $0.som == p.id } }
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
+            LazyVStack(alignment: .leading, spacing: Epoca.on ? 0 : 16) {
                 if let n = e.lendo { HStack(spacing: 14) { ProgressView(); Text(n.t > 0 ? tr("Reading page \(n.p) of \(n.t)", "Lendo a página \(n.p) de \(n.t)") : tr("Opening the book", "Abrindo o livro")).monospacedDigit(); Spacer(); Button(tr("Cancel", "Cancelar")) { e.deixaDeLer() }.font(.geist(15, 600)) }.font(.geist(15)).padding(.horizontal, margem).frame(height: 44) }
                 if l.isEmpty, fora.isEmpty, casa.isEmpty { vazio } else {
                     if let m = l.first { if Epoca.on { LivroAgoraAntigo(m: m) } else { Agora(m: m) } }
-                    if !resto.isEmpty { Cabeca(t: tr("On your shelf", "Na sua estante")).padding(.top, 14); grade(resto) }
-                    if !fora.isEmpty { Cabeca(t: tr("Already recorded", "Já gravados")).padding(.top, 14)
-                        Tres { ForEach(fora) { p in Button { if let i = e.pega(p) { Caminho.eu.vai(.livro(i)) } } label: { rotulo(CapaLivro(c: p.arte, t: p.t, tem: p.capa, larga: Tres<EmptyView>.larga), p.t, horas(p.dur)) }.buttonStyle(Toque(escala: 0.97)) } } }
-                    if !casa.isEmpty { Cabeca(t: tr("On your server", "No seu servidor"), r: .livrosServidor).padding(.top, 14); Tres { ForEach(casa.prefix(6)) { LivroDaCasa(x: $0) } }
-                        if casa.count > 6 { NavigationLink(value: Rota.livrosServidor) { Text(tr("See all \(casa.count)", "Ver os \(casa.count)")).font(.geist(15, 600)).frame(maxWidth: .infinity).frame(height: 46).placa(0.1, .cartao(12)) }.buttonStyle(Toque(escala: 0.98)).padding(.horizontal, margem) } }
+                    if !resto.isEmpty { cab(tr("On your shelf", "Na sua estante")); grade(resto) }
+                    if !fora.isEmpty { cab(tr("Already recorded", "Já gravados"))
+                        if Epoca.on { ForEach(fora) { p in Button { if let i = e.pega(p) { Caminho.eu.vai(.livro(i)) } } label: { LinhaLivro(c: p.arte, t: p.t, tem: p.capa, s: horas(p.dur)) }.buttonStyle(.plain) } } else { Tres { ForEach(fora) { p in Button { if let i = e.pega(p) { Caminho.eu.vai(.livro(i)) } } label: { rotulo(CapaLivro(c: p.arte, t: p.t, tem: p.capa, larga: Tres<EmptyView>.larga), p.t, horas(p.dur)) }.buttonStyle(Toque(escala: 0.97)) } } } }
+                    if !casa.isEmpty { cab(tr("On your server", "No seu servidor"), .livrosServidor); if Epoca.on { ForEach(casa.prefix(6)) { LivroDaCasa(x: $0) } } else { Tres { ForEach(casa.prefix(6)) { LivroDaCasa(x: $0) } } }
+                        if casa.count > 6, Epoca.on { AcaoRosa(t: tr("See All \(casa.count)", "Ver os \(casa.count)"), seta: true) { Caminho.eu.vai(.livrosServidor) } } else if casa.count > 6 { NavigationLink(value: Rota.livrosServidor) { Text(tr("See all \(casa.count)", "Ver os \(casa.count)")).font(.geist(15, 600)).frame(maxWidth: .infinity).frame(height: 46).placa(0.1, .cartao(12)) }.buttonStyle(Toque(escala: 0.98)).padding(.horizontal, margem) } }
                 }
-            }.padding(.top, 8).padding(.bottom, 24)
+            }.padding(.top, Epoca.on ? 0 : 8).padding(.bottom, 24)
         }.navigationTitle("Audiobooks").navigationBarTitleDisplayMode(.inline).onAppear { Espelho.eu.conta() }.naCor(l.first?.capa == true ? l.first!.arte : "", l.first?.capa == true ? nil : Tom())
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { escolhe = true } label: { Ic("plus", 22) }.tint(Color.tinta).accessibilityLabel(tr("Add a book", "Pôr um livro")) } }
         .fileImporter(isPresented: $escolhe, allowedContentTypes: [.epub, .pdf, .plainText]) { r in if case .success(let u) = r { e.le(u) } }
         .task { await e.buscaProntos(); await Servidor.eu.busca() }.refreshable { await e.buscaProntos(); await Servidor.eu.busca() }
     }
+    private func cab(_ t: String, _ r: Rota? = nil) -> some View { Cabeca(t: t, r: r).padding(.top, Epoca.on ? 22 : 14).padding(.bottom, Epoca.on ? 4 : 0) }
     private var vazio: some View {
         VStack(spacing: 14) {
             Ic("headphones", 44).foregroundStyle(Color.t2); Text(tr("Turn a book into an audiobook", "Transforme um livro em audiobook")).font(.geist(20, 650)).multilineTextAlignment(.center)
             Text(tr("Open a PDF, EPUB or TXT and a narrator reads it for you, with your own free Google key.", "Abra um PDF, EPUB ou TXT e um narrador lê pra você, com a sua própria chave grátis do Google.")).font(.geist(15)).foregroundStyle(Color.t2).multilineTextAlignment(.center)
-            Button { escolhe = true } label: { Text(tr("Open a book", "Abrir um livro")).font(.geist(16, 600)).foregroundStyle(.sobre).padding(.horizontal, 26).frame(height: 48).placa(1, .botao) }.buttonStyle(Toque(escala: 0.96)).padding(.top, 8)
+            Button { escolhe = true } label: { Text(tr("Open a book", "Abrir um livro")).font(.geist(16, 600)).foregroundStyle(Color.noCheio).padding(.horizontal, 26).frame(height: Epoca.on ? 40 : 48).placa(cheia, .botao) }.buttonStyle(Toque(escala: 0.96)).padding(.top, 8)
         }.padding(.horizontal, 36).padding(.top, 110).frame(maxWidth: .infinity)
     }
-    private func grade(_ l: [LivroMeu]) -> some View {
-        Tres { ForEach(l) { m in NavigationLink(value: Rota.livro(m.id)) { rotulo(CapaLivro(m, Tres<EmptyView>.larga), m.t, m.ouvidas == 0 ? m.a : tr("\(horas(m.falta)) left", "faltam \(horas(m.falta))")) }.buttonStyle(Toque(escala: 0.97)).contextMenu { MenuLivro(m: m) } } }
+    @ViewBuilder private func grade(_ l: [LivroMeu]) -> some View {
+        if Epoca.on { ForEach(l) { m in NavigationLink(value: Rota.livro(m.id)) { LinhaLivro(c: m.arte, t: m.t, tem: m.capa, s: m.ouvidas == 0 ? m.a : tr("\(horas(m.falta)) left", "faltam \(horas(m.falta))")) }.buttonStyle(.plain).segura { MenuLivro(m: m) } } } else { Tres { ForEach(l) { m in NavigationLink(value: Rota.livro(m.id)) { rotulo(CapaLivro(m, Tres<EmptyView>.larga), m.t, m.ouvidas == 0 ? m.a : tr("\(horas(m.falta)) left", "faltam \(horas(m.falta))")) }.buttonStyle(Toque(escala: 0.97)).segura { MenuLivro(m: m) } } } }
     }
-    private func rotulo(_ c: CapaLivro, _ t: String, _ s: String) -> some View { VStack(alignment: .leading, spacing: 2) { c.padding(.bottom, 5); Text(t).font(.geist(14, 550)).lineLimit(1); Text(s).font(.geist(12.5)).foregroundStyle(Color.t2).lineLimit(1) }.frame(width: Tres<EmptyView>.larga, alignment: .leading) }
+    private func rotulo(_ c: CapaLivro, _ t: String, _ s: String) -> some View { VStack(alignment: .leading, spacing: 2) { c.padding(.bottom, 5); Text(t).font(.geist(14, 560)).lineLimit(1); Text(s).font(.geist(12.5)).foregroundStyle(Color.t2).lineLimit(1) }.frame(width: Tres<EmptyView>.larga, alignment: .leading) }
 }
 /// Um livro do servidor: um toque traz o arquivo e abre pra conferir. Outro toque desiste.
 struct LivroDaCasa: View {
@@ -61,10 +62,10 @@ struct LivroDaCasa: View {
     var body: some View {
         let s = Servidor.eu, vem = s.indo == x.id, larga = Tres<EmptyView>.larga
         Button { s.abre(x) } label: {
-            VStack(alignment: .leading, spacing: 2) {
+            if Epoca.on { LinhaLivro(c: x.arte, t: x.t, tem: !x.capa.isEmpty, s: vem ? tr("Opening", "Abrindo") : x.a.isEmpty ? Espaco.peso(x.tam) : x.a, vem: vem) } else { VStack(alignment: .leading, spacing: 2) {
                 CapaLivro(c: x.arte, t: x.t, tem: !x.capa.isEmpty, larga: larga).overlay { if vem { ZStack { RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.black.opacity(0.6)); if s.feito > 0, s.feito < 1 { ZStack { Circle().stroke(.tinto.opacity(0.25), lineWidth: 3); Circle().trim(from: 0, to: s.feito).stroke(.tinto, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90)) }.frame(width: 36, height: 36) } else { ProgressView().tint(Color.tinta) } } } }.padding(.bottom, 5)
-                Text(x.t).font(.geist(14, 550)).lineLimit(1); Text(vem ? tr("Opening", "Abrindo") : x.a.isEmpty ? Espaco.peso(x.tam) : x.a).font(.geist(12.5)).foregroundStyle(Color.t2).lineLimit(1)
-            }.frame(width: larga, alignment: .leading)
+                Text(x.t).font(.geist(14, 560)).lineLimit(1); Text(vem ? tr("Opening", "Abrindo") : x.a.isEmpty ? Espaco.peso(x.tam) : x.a).font(.geist(12.5)).foregroundStyle(Color.t2).lineLimit(1)
+            }.frame(width: larga, alignment: .leading) }
         }.buttonStyle(Toque(escala: 0.97)).accessibilityLabel("\(x.t), \(x.a)")
     }
 }
@@ -76,7 +77,7 @@ struct PaginaServidor: View {
         ScrollView {
             if s.l.isEmpty { if s.erro.isEmpty { ProgressView().frame(maxWidth: .infinity).padding(.top, 180) } else { Vazio(ic: "wifi-high", t: tr("The server didn't answer", "O servidor não respondeu"), s: s.erro).padding(.top, 80) } }
             else if l.isEmpty { Vazio(ic: "magnifying-glass", t: q.isEmpty ? tr("They're all on your shelf", "Todos já estão na sua estante") : tr("Nothing for \u{201C}\(q)\u{201D}", "Nada com \u{201C}\(q)\u{201D}")).padding(.top, 80) }
-            else { VStack(alignment: .leading, spacing: 14) { Text(tr("Tap a book to choose the voices and start listening.", "Toque num livro pra escolher as vozes e começar a ouvir.")).font(.geist(14)).foregroundStyle(Color.t2).padding(.horizontal, margem); Tres { ForEach(l) { LivroDaCasa(x: $0) } } }.padding(.vertical, 8) }
+            else { VStack(alignment: .leading, spacing: 14) { Text(tr("Tap a book to choose the voices and start listening.", "Toque num livro pra escolher as vozes e começar a ouvir.")).font(.geist(14)).foregroundStyle(Color.t2).padding(.horizontal, margem); if Epoca.on { LazyVStack(spacing: 0) { ForEach(l) { LivroDaCasa(x: $0) } } } else { Tres { ForEach(l) { LivroDaCasa(x: $0) } } } }.padding(.vertical, 8) }
         }.scrollDismissesKeyboard(.immediately).searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("Title or author", "Título ou autor"))
         .navigationTitle(tr("On your server", "No seu servidor")).navigationBarTitleDisplayMode(.inline).naCorDeAgora().task { await s.busca() }.refreshable { await s.busca() }.onDisappear { if s.indo != nil, Livros.eu.novo == nil, Livros.eu.lendo == nil { s.deixa() } }
     }
@@ -84,7 +85,7 @@ struct PaginaServidor: View {
 /// Três colunas, na mesma medida das outras páginas.
 struct Tres<V: View>: View {
     @ViewBuilder let c: () -> V
-    @MainActor static var larga: CGFloat { let w = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen.bounds }.first.map { min($0.width, $0.height) } ?? 390; return ((w - margem * 2 - 26) / 3).rounded(.down) }
+    @MainActor static var larga: CGFloat { let w = cenasDaqui.compactMap { ($0 as? UIWindowScene)?.screen.bounds }.first.map { min($0.width, $0.height) } ?? 390; return ((w - margem * 2 - 26) / 3).rounded(.down) }
     var body: some View { LazyVGrid(columns: Array(repeating: GridItem(.fixed(Self.larga), spacing: 13, alignment: .top), count: 3), alignment: .leading, spacing: 18) { c() }.padding(.horizontal, margem) }
 }
 /// O livro que está sendo ouvido, no alto da estante.
@@ -165,7 +166,7 @@ private struct ListaJeitos: View {
         .scrollContentBackground(.hidden).navigationTitle(tr("Narration", "Narração")).navigationBarTitleDisplayMode(.inline).onDisappear { Livros.eu.paraProva() }
     }
 }
-struct EscolheModelo: View { @Binding var m: Int; var body: some View { Picker(tr("Model", "Modelo"), selection: $m) { ForEach(0..<3, id: \.self) { Text(Narra.modelos[$0].1).tag($0) } } } }
+struct EscolheModelo: View { @Binding var m: Int; var body: some View { EscolheAjuste(t: tr("Model", "Modelo"), l: (0..<3).map { ($0, Narra.modelos[$0].1) }, v: $m) } }
 private struct ListaVozes: View {
     let t: String; @Binding var v: String; let modelo: Int
     var body: some View {
@@ -201,13 +202,13 @@ struct PaginaLivro: View {
                 }
                 if !m.pronto { naFrente(m).padding(.top, 22) }
                 if !e.aviso.isEmpty, e.id == id || e.adianta?.id == id { HStack(spacing: 10) { Text(e.aviso).font(.geist(14)).foregroundStyle(Color.alerta); Spacer(); Button(tr("Try now", "Tentar já")) { e.tentaJa() }.font(.geist(14, 600)) }.padding(.horizontal, margem).padding(.top, 10) }
-                if !m.marcas.isEmpty { Cabeca(t: tr("Bookmarks", "Marcadores")).padding(.top, 26); LazyVStack(spacing: 0) { ForEach(m.marcas, id: \.self) { v in linha(v.t.isEmpty ? m.t : v.t, nil, false) { e.toca(id, v.fr, m.pronto ? v.seg : nil) }.contextMenu { Button(role: .destructive) { e.tiraMarca(id, v) } label: { Label { Text(tr("Remove", "Tirar")) } icon: { Image("trash") } } }; Traco(recuo: margem) } } }
+                if !m.marcas.isEmpty { Cabeca(t: tr("Bookmarks", "Marcadores")).padding(.top, 26); LazyVStack(spacing: 0) { ForEach(m.marcas, id: \.self) { v in linha(v.t.isEmpty ? m.t : v.t, nil, false) { e.toca(id, v.fr, m.pronto ? v.seg : nil) }.segura { Button(role: .destructive) { e.tiraMarca(id, v) } label: { Label { Text(tr("Remove", "Tirar")) } icon: { Image("trash") } } }; Traco(recuo: margem) } } }
                 Cabeca(t: tr("Chapters", "Capítulos")).padding(.top, 26)
                 LazyVStack(spacing: 0) { ForEach(Array(m.caps.enumerated()), id: \.offset) { k, c in
                     if k > 0 { Traco(recuo: margem) }; linha(c.t.isEmpty ? m.t : c.t, x.map { horas(Self.dura($0, m, k)) }, k == agora && m.ouvidas > 0) { e.toca(id, c.fr) }
                 } }.padding(.bottom, 28)
             }.naCor(m.capa ? m.arte : "", m.capa ? nil : Tom()).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { if !m.pronto { Button { vozes = true } label: { Ic("user", 20) }.tint(Color.tinta).accessibilityLabel(tr("Voices", "Vozes")) }; Menu { MenuLivro(m: m, abre: true) } label: { Ic("dots-three", 22) }.tint(Color.tinta).accessibilityLabel(tr("More", "Mais")) } }
+            .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { if !m.pronto { Button { vozes = true } label: { Ic("user", 20) }.tint(Color.tinta).accessibilityLabel(tr("Voices", "Vozes")) }; Cardapio { MenuLivro(m: m, abre: true) } label: { Ic("dots-three", 22) }.tint(Color.tinta).accessibilityLabel(tr("More", "Mais")) } }
             .sheet(isPresented: $vozes) { VozesDoLivro(id: id) }
         } else { Sumiu() }
     }
@@ -215,7 +216,7 @@ struct PaginaLivro: View {
     private func naFrente(_ m: LivroMeu) -> some View {
         let e = Livros.eu, vai = e.adianta?.id == m.id, n = m.gr.count
         return HStack(spacing: 14) {
-            VStack(alignment: .leading, spacing: 2) { Text(vai ? tr("Recording ahead", "Gravando na frente") : tr("Record ahead", "Gravar na frente")).font(.geist(16, 550)); Text(n >= m.ntr ? tr("The whole book is on this iPhone", "O livro inteiro está neste iPhone") : vai ? tr("\(n) of \(m.ntr) parts. Keep the app open.", "\(n) de \(m.ntr) partes. Deixe o app aberto.") : tr("\(n) of \(m.ntr) parts saved", "\(n) de \(m.ntr) partes guardadas")).font(.geist(13.5)).foregroundStyle(Color.t2) }
+            VStack(alignment: .leading, spacing: 2) { Text(vai ? tr("Recording ahead", "Gravando na frente") : tr("Record ahead", "Gravar na frente")).font(.geist(16, 560)); Text(n >= m.ntr ? tr("The whole book is on this iPhone", "O livro inteiro está neste iPhone") : vai ? tr("\(n) of \(m.ntr) parts. Keep the app open.", "\(n) de \(m.ntr) partes. Deixe o app aberto.") : tr("\(n) of \(m.ntr) parts saved", "\(n) de \(m.ntr) partes guardadas")).font(.geist(13.5)).foregroundStyle(Color.t2) }
             Spacer(minLength: 8); if vai { ProgressView().padding(.trailing, 2) }
             if n < m.ntr { BotaoIc(ic: vai ? "x" : "download-simple", nome: vai ? tr("Stop", "Parar") : tr("Record ahead", "Gravar na frente"), tam: 20) { if !e.temChave { Caminho.eu.chaveVoz = true } else { e.grava(naFrente: m.id, !vai) } }.placa(0.14, .redondo) } else { Ic("check", 20).frame(width: 44, height: 44) }
         }.padding(.horizontal, margem)
@@ -262,7 +263,7 @@ struct TocaLivro: View {
                         if !e.aviso.isEmpty { HStack { Text(e.aviso).lineLimit(2); Spacer(); Button(tr("Try now", "Tentar já")) { e.tentaJa() }.fontWeight(.semibold) }.font(.geist(13.5)).foregroundStyle(Color.alerta).padding(.top, 8) }
                         TempoLivro().padding(.top, 10); botoes; pe(m)
                     }.padding(.top, b.top).padding(.bottom, max(14, b.bottom)).padding(.horizontal, margem + 2)
-                }.frame(width: g.size.width, height: H).contentShape(Rectangle()).clipShape(RoundedRectangle(cornerRadius: baixa > 0 ? 44 : 0, style: .continuous)).offset(y: baixa).gesture(arrasta(H))
+                }.frame(width: g.size.width, height: H).contentShape(Rectangle()).clipShape(RoundedRectangle(cornerRadius: baixa > 0 && !Epoca.on ? 44 : 0, style: .continuous)).offset(y: baixa).gesture(arrasta(H))
                 .task(id: m.arte) { tom = m.capa ? await Capas.eu.tom(m.arte) : Tom() }
                 .sheet(isPresented: $caps) { CapitulosLivro(id: m.id) }
             }
@@ -290,9 +291,9 @@ struct TocaLivro: View {
     private func pe(_ m: LivroMeu) -> some View {
         HStack {
             if !m.pronto { icone("quotes", tr("Text", "Texto"), texto) { texto.toggle() }; Spacer() }
-            Menu { ForEach(Narra.vels, id: \.self) { v in Button { Livros.eu.velocidade(v) } label: { if m.vel == v { Label(Self.vel(v), image: "check") } else { Text(Self.vel(v)) } } } } label: { Text(Self.vel(m.vel)).font(.geist(16, 600)).monospacedDigit().frame(minWidth: 48, minHeight: 42).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(Epoca.on ? Color.rosa : .tinto.opacity(0.8)).accessibilityLabel(tr("Speed", "Velocidade")); Spacer()
+            Cardapio { ForEach(Narra.vels, id: \.self) { v in Button { Livros.eu.velocidade(v) } label: { if m.vel == v { Label(Self.vel(v), image: "check") } else { Text(Self.vel(v)) } } } } label: { Text(Self.vel(m.vel)).font(.geist(16, 600)).monospacedDigit().frame(minWidth: 48, minHeight: 42).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(Epoca.on ? Color.rosa : .tinto.opacity(0.8)).accessibilityLabel(tr("Speed", "Velocidade")); Spacer()
             if !m.pronto { icone("sliders-horizontal", tr("Scene sounds", "Sons da cena"), false) { elementos = true }; Spacer() }
-            Menu { MenuSono() } label: { Self.sinal("moon", Sono.eu.ligado) }.buttonStyle(.plain).accessibilityLabel(tr("Sleep timer", "Parar sozinho")); Spacer()
+            Cardapio { MenuSono() } label: { Self.sinal("moon", Sono.eu.ligado) }.buttonStyle(.plain).accessibilityLabel(tr("Sleep Timer", "Parar sozinho")); Spacer()
             icone("list-bullets", tr("Chapters", "Capítulos"), false) { caps = true }
         }.padding(.horizontal, -9).padding(.top, 8)
     }
@@ -346,7 +347,7 @@ private struct CapitulosLivro: View {
         if let m = e.meta(id) { let agora = m.cap(m.fr), x = e.texto(id)
             NavigationStack { ScrollViewReader { r in List {
                 if !m.marcas.isEmpty { Section(tr("Bookmarks", "Marcadores")) { ForEach(m.marcas, id: \.self) { v in Button { e.toca(id, v.fr, m.pronto ? v.seg : nil); fecha() } label: { Text(v.t).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain) }.onDelete { s in for k in s { e.tiraMarca(id, m.marcas[k]) } } }.listRowBackground(Color.clear) }
-                ForEach(Array(m.caps.enumerated()), id: \.offset) { k, c in Button { e.toca(id, c.fr); fecha() } label: { HStack { Text(c.t.isEmpty ? m.t : c.t).fontWeight(k == agora ? .bold : .regular).lineLimit(2); Spacer(); if let x { Text(horas(PaginaLivro.dura(x, m, k))).font(.geist(13.5)).foregroundStyle(Color.t2) } }.contentShape(Rectangle()) }.buttonStyle(.plain).listRowBackground(Color.clear).id(k) }
+                ForEach(Array(m.caps.enumerated()), id: \.offset) { k, c in Button { e.toca(id, c.fr); fecha() } label: { HStack { Text(c.t.isEmpty ? m.t : c.t).fontWeight(k == agora ? (Epoca.on ? .medium : .bold) : .regular).lineLimit(2); Spacer(); if let x { Text(horas(PaginaLivro.dura(x, m, k))).font(.geist(13.5)).foregroundStyle(Color.t2) } }.contentShape(Rectangle()) }.buttonStyle(.plain).listRowBackground(Color.clear).id(k) }
             }.listStyle(.plain).scrollContentBackground(.hidden).onAppear { r.scrollTo(agora, anchor: .center) } }.navigationTitle(tr("Chapters", "Capítulos")).navigationBarTitleDisplayMode(.inline) }.modifier(FolhaNaCor()).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
     }
@@ -389,7 +390,7 @@ struct ChaveVoz: View {
             Text(tr("Your Google key", "A sua chave do Google")).font(.geist(22, 700)); Text(tr("The narrator is Google's Gemini, free for a while each day. Create a key in AI Studio with your account and paste it here. It stays only on this iPhone, and only the book's text goes to Google.", "O narrador é o Gemini do Google, grátis por um tanto todo dia. Crie uma chave no AI Studio com a sua conta e cole aqui. Ela fica só neste iPhone, e só o texto do livro vai pro Google.")).foregroundStyle(Color.t2)
             Link(tr("Create a key", "Criar uma chave"), destination: URL(string: "https://aistudio.google.com/apikey")!).font(.geist(16, 600))
             SecureField(tr("Key", "Chave"), text: $t).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.done).onSubmit(guarda).padding(16).placa(0.1, .cartao(14))
-            Button(action: guarda) { Text(tr("Save", "Guardar")).font(.geist(17, 600)).frame(maxWidth: .infinity).frame(height: 52).foregroundStyle(.sobre).placa(1, .botao) }.buttonStyle(Toque(escala: 0.97)).disabled(t.isEmpty); Spacer(minLength: 0)
+            Button(action: guarda) { Text(tr("Save", "Guardar")).font(.geist(17, 600)).frame(maxWidth: .infinity).frame(height: Epoca.on ? 40 : 52).foregroundStyle(Color.noCheio).placa(cheia, .botao) }.buttonStyle(Toque(escala: 0.97)).disabled(t.isEmpty); Spacer(minLength: 0)
         }.padding(24).padding(.top, 8).modifier(FolhaNaCor()).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }
     private func guarda() { if t.isEmpty { return }; Livros.eu.poeChave(t); t = ""; fecha(); Recado.eu.diz(tr("Key saved on this iPhone", "Chave guardada neste iPhone")) }
@@ -419,7 +420,7 @@ struct SegueLivro: View {
     let m: LivroMeu
     var body: some View {
         HStack(spacing: 14) {
-            Button { Caminho.eu.aba = .biblioteca; Caminho.eu.pilhas[.biblioteca] = [.livros, .livro(m.id)] } label: { HStack(spacing: 14) { CapaLivro(m, 40, raio: 5); VStack(alignment: .leading, spacing: 2) { Text(m.t).font(.geist(16, 550)).lineLimit(1); Text("\(m.nomeCap), " + tr("\(horas(m.falta)) left", "faltam \(horas(m.falta))")).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }; Spacer(minLength: 0) }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.985))
+            Button { Caminho.eu.aba = .biblioteca; Caminho.eu.pilhas[.biblioteca] = [.livros, .livro(m.id)] } label: { HStack(spacing: 14) { CapaLivro(m, 40, raio: 5); VStack(alignment: .leading, spacing: 2) { Text(m.t).font(.geist(16, 560)).lineLimit(1); Text("\(m.nomeCap), " + tr("\(horas(m.falta)) left", "faltam \(horas(m.falta))")).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }; Spacer(minLength: 0) }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.985))
             BotaoIc(ic: "play-fill", nome: tr("Continue listening", "Continuar ouvindo"), tam: 18) { Livros.eu.continua(m.id) }.placa(0.14, .redondo)
         }.padding(.horizontal, margem)
     }

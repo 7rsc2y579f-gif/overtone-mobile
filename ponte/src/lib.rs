@@ -75,7 +75,7 @@ fn ult(a: &amigos::Amigo, eu: &str) -> Value { let v = &a.ult; let t = |k: &str|
 fn gosta(v: &Value, dono: &str, eu: &str) -> Value { if !v.is_object() { return Value::Null } let l = |k: &str| acha_l(&amigos::musicas_de(&json!({"l": v[k]})).into_iter().take(40).map(|m| Mus { dono: dono.into(), ..m }).collect::<Vec<_>>(), eu); json!({"al": l("al"), "mu": l("mu"), "ar": v["ar"]}) }
 fn estado(r: &Rede) -> Value {
     let m = r.m.lock().unwrap().clone(); let eu = r.eu(); let com = r.jam.lock().unwrap().com.clone();
-    let am: Vec<Value> = m.amigos.iter().map(|a| { let mut g = a.agora.clone(); if g.is_object() { let c = capa_de(&a.id, g["c"].as_str().unwrap_or("")); g["c"] = json!(c); if g["toca"] == json!(true) && let (Some(s), Some(e)) = (g["s"].as_f64(), a.em) { g["s"] = json!(s + e.elapsed().as_secs_f64()) } } json!({"id": a.id, "nome": a.nome, "visto": a.visto, "vivo": r.vivo(&a.id), "agora": g, "junto": a.pode.is_none_or(|p| p.0), "estante": a.pode.is_none_or(|p| p.1), "nega": a.nega, "cara": a.cara, "ult": ult(a, eu), "ult_em": a.ult_em, "gosta": gosta(&a.gosta, &a.id, eu)}) }).collect();
+    let am: Vec<Value> = m.amigos.iter().map(|a| { let mut g = a.agora.clone(); if g.is_object() { let c = capa_de(&a.id, g["c"].as_str().unwrap_or("")); g["c"] = json!(c); if g["toca"] == json!(true) && let (Some(s), Some(e)) = (g["s"].as_f64(), a.em) { g["s"] = json!(s + e.elapsed().as_secs_f64()) } } json!({"id": a.id, "nome": if a.ap.is_empty() { a.nome.clone() } else { format!("{} · {}", a.nome, a.ap) }, "falta": a.falta, "visto": a.visto, "vivo": r.vivo(&a.id), "agora": g, "junto": a.pode.is_none_or(|p| p.0), "estante": a.pode.is_none_or(|p| p.1), "nega": a.nega, "cara": a.cara, "ult": ult(a, eu), "ult_em": a.ult_em, "gosta": gosta(&a.gosta, &a.id, eu)}) }).collect();
     let li: Vec<Value> = m.listas.iter().map(|l| { let q = acha_l(&l.l.iter().map(|i| i.m.clone()).collect::<Vec<_>>(), eu); let gente: Vec<Value> = l.dentro().iter().map(|g| json!({"id": g.id, "nome": g.nome})).collect();
         json!({"id": l.id, "n": l.n, "com": l.com, "foto": l.foto, "gente": gente, "vi": l.vi, "deixa": l.deixa.get(eu).is_some_and(|d| d.0), "temas": l.temas, "tema": l.tema_de_agora().map(|t| t.u.clone()),
             "dito": l.dito.iter().map(|d| json!({"u": d.u, "i": d.i, "quem": d.quem, "t": d.t, "em": d.em})).collect::<Vec<_>>(),
@@ -101,6 +101,7 @@ fn faz(v: &Value) -> Result<Value, String> {
         "convite" => return Ok(json!({"v": r.convite()})),
         "aceita" => return r.aceita(t("v")).map(|n| json!({"v": n})),
         "larga_espera" => r.larga_espera(t("id")),
+        "traz" => return Ok(json!({"n": r.traz(&v["l"])})),
         "tira" => { if JUNTO.lock().unwrap().as_deref() == Some(t("id")) { larga(&r) } r.tira(t("id")) }
         "toca" => { r.toca(v["e"].clone(), v["fila"].is_array().then(|| da_fila(&v["fila"]))) }
         "entra" => { larga(&r); let e = r.entra(t("id"))?; *JUNTO.lock().unwrap() = Some(t("id").into()); return Ok(segue(&e, &eu, true).unwrap_or_default()) }

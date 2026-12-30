@@ -54,6 +54,8 @@ import SwiftUI
     var lugar: Int { longe?.i ?? i }
     var atual: Musica? { let f = mostra, n = lugar; if let l = longe, !(f.indices.contains(n) && f[n].id == l.id) { return Acervo.eu.porId[l.id] }; return f.indices.contains(n) ? f[n] : nil }
     var anda: Bool { longe?.toca ?? tocando }
+    /// As que já passaram nesta fila, da mais nova pra mais velha.
+    var passadas: [(Int, Musica)] { let f = mostra, n = min(lugar, f.count); return n > 0 ? (max(0, n - 50)..<n).reversed().map { ($0, f[$0]) } : [] }
     var seguem: [(Int, Musica)] { let f = mostra, n = lugar + 1; return n < f.count ? Array(zip(n..<min(f.count, n + 200), f[n..<min(f.count, n + 200)])) : [] }
     var repetindo: Int { longe?.rep ?? repete }
 
@@ -270,6 +272,8 @@ import SwiftUI
     /// `de` e `pra` contam a partir da próxima música.
     func move(_ de: IndexSet, _ pra: Int) { if Amigos.eu.junto != nil { return }; if longe != nil { mudaLonge { f, n in f.move(fromOffsets: IndexSet(de.map { $0 + n + 1 }), toOffset: pra + n + 1) }; return }; fila.move(fromOffsets: IndexSet(de.map { $0 + i + 1 }), toOffset: pra + i + 1); filaMudou(false) }
     func tira(_ n: Int) { if Amigos.eu.junto != nil { return }; if longe != nil { mudaLonge { f, _ in if f.indices.contains(n) { f.remove(at: n) } }; return }; guard fila.indices.contains(n), n != i else { return }; fila.remove(at: n); if n < i { i -= 1 }; filaMudou(false) }
+    /// Tira tudo o que vem depois da que toca.
+    func limpa() { if Amigos.eu.junto != nil { return }; if longe != nil { mudaLonge { f, n in if n + 1 < f.count { f.removeSubrange((n + 1)...) } }; return }; guard i + 1 < fila.count else { return }; fila.removeSubrange((i + 1)...); filaMudou(false) }
     private func mudaLonge(_ faz: (inout [Musica], Int) -> Void) { guard let d = longe else { return }; faz(&filaLonge, d.i); Ligados.eu.manda("fila", ["l": filaLonge.map(\.id), "i": d.i, "s": Relogio.eu.seg, "toca": d.toca], d) }
 
     // MARK: o outro aparelho

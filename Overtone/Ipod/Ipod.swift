@@ -59,7 +59,7 @@ import SwiftUI
     var claroFora: Bool { cheio ? corpo == 0 : corpo != 0 && !fundoPreto }
     private func apaga() { if apagado || UIApplication.shared.applicationState != .active { return }; brilho = tela?.brightness; apagado = true; tela?.brightness = 0 }
     func acende() { if let b = brilho { tela?.brightness = b; brilho = nil }; apagado = false; mexeu() }
-    private var tela: UIScreen? { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first }
+    private var tela: UIScreen? { cenasDaqui.compactMap { ($0 as? UIWindowScene)?.screen }.first }
 
     // MARK: a roda e os botões
     private func estala() { if clique < 2 { toque.selectionChanged() }; if clique == 1 { AudioServicesPlaySystemSound(1104) } }
@@ -163,7 +163,7 @@ import SwiftUI
                 self.troca(tr("Screen off", "Apagar a tela"), self.espera == 0 ? tr("Never", "Nunca") : "\(self.espera) s") { let l = [5, 10, 30, 0]; self.espera = l[((l.firstIndex(of: self.espera) ?? 2) + 1) % 4] },
                 self.troca(tr("Clicker", "Clique"), q[min(2, self.clique)]) { self.clique = (self.clique + 1) % 3 },
                 self.troca(tr("Equalizer", "Equalizador"), Equaliza.eu.liga ? tr("On", "Ligado") : tr("Off", "Desligado")) { Equaliza.eu.liga.toggle() },
-                self.troca(tr("Sleep timer", "Parar sozinho"), s == 0 ? tr("Off", "Não") : "\(s) min") { let l = [15, 30, 60, 90]; if let n = l.first(where: { $0 > s + 1 }) { Sono.eu.poe(n) } else { Sono.eu.tira() } },
+                self.troca(tr("Sleep Timer", "Parar sozinho"), s == 0 ? tr("Off", "Não") : "\(s) min") { let l = [15, 30, 60, 90]; if let n = l.first(where: { $0 > s + 1 }) { Sono.eu.poe(n) } else { Sono.eu.tira() } },
                 self.troca(tr("Repeat", "Repetir"), [tr("Off", "Não"), tr("All", "Todas"), tr("One", "Uma")][Tocador.eu.repete]) { Tocador.eu.poeRepete((Tocador.eu.repete + 1) % 3) },
                 self.troca(tr("Show", "Mostrar"), self.soDaqui ? tr("On this iPhone", "Neste iPhone") : tr("Everything", "Tudo")) { self.soDaqui.toggle() },
                 Item(t: tr("Storage", "Espaço")) { self.vai(self.espaco()) },

@@ -24,7 +24,7 @@ final class Gira: NSObject, UIApplicationDelegate {
     func application(_ a: UIApplication, supportedInterfaceOrientationsFor w: UIWindow?) -> UIInterfaceOrientationMask { Self.pode ? .allButUpsideDown : .portrait }
     @MainActor static func deixa(_ v: Bool) {
         if pode == v { return }; pode = v
-        for c in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) { var t = c.keyWindow?.rootViewController; while let v = t { v.setNeedsUpdateOfSupportedInterfaceOrientations(); t = v.presentedViewController }; if !v { c.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) } }
+        for c in cenasDaqui.compactMap({ $0 as? UIWindowScene }) { var t = c.keyWindow?.rootViewController; while let v = t { v.setNeedsUpdateOfSupportedInterfaceOrientations(); t = v.presentedViewController }; if !v { c.requestGeometryUpdate(.iOS(interfaceOrientations: .portrait)) } }
     }
 }
 
@@ -33,12 +33,16 @@ final class Cena: NSObject, UIWindowSceneDelegate {
     func windowScene(_ w: UIWindowScene, performActionFor i: UIApplicationShortcutItem, completionHandler f: @escaping (Bool) -> Void) { Pedido.faz(i.type); f(true) }
 }
 
-enum Aba: String, Hashable, CaseIterable { case inicio, novo, radio, biblioteca, busca }
+enum Aba: String, Hashable, CaseIterable { case inicio, novo, radio, amigos, biblioteca, busca, conta }
 
 /// Onde a pessoa está. A tela de tocar também usa, pra abrir o álbum ou o artista por trás dela.
 @MainActor @Observable final class Caminho {
     static let eu = Caminho()
-    var aba = Aba.inicio
+    var aba = Aba.inicio { didSet { if oldValue != aba, oldValue != .busca, oldValue != .conta { antes = oldValue } } }
+    /// De onde se saiu pra buscar ou mexer nos Ajustes, no visual antigo.
+    private(set) var antes = Aba.inicio
+    /// A altura da barra de baixo, que no antigo fica por cima das páginas.
+    var pe: CGFloat = 0
     var aberto = false
     var pilhas: [Aba: [Rota]] = [:]
     var creditos: Musica?
@@ -56,7 +60,7 @@ enum Aba: String, Hashable, CaseIterable { case inicio, novo, radio, biblioteca,
     /// Muda quando o visual troca, pra tudo nascer de novo.
     var visual = 0
     func pilha(_ a: Aba) -> Binding<[Rota]> { Binding(get: { self.pilhas[a] ?? [] }, set: { self.pilhas[a] = $0 }) }
-    func vai(_ r: Rota) { aberto = false; if pilhas[aba]?.last != r { pilhas[aba, default: []].append(r) } }
+    func vai(_ r: Rota) { aberto = false; if Epoca.on, r == .amigos || r == .ajustes { aba = r == .amigos ? .amigos : .conta; pilhas[aba] = []; return }; if pilhas[aba]?.last != r { pilhas[aba, default: []].append(r) } }
 }
 
 struct Raiz: View {
@@ -64,15 +68,13 @@ struct Raiz: View {
     var body: some View {
         ZStack {
             Color.papel.ignoresSafeArea()
-            if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)).modifier(ChavesAntigas()) } } else { Entrada { pronta = true } }
+            if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)) } } else { Entrada { pronta = true } }
             if !Ipod.eu.ligado { VStack { if Epoca.on, Recado.eu.botao.isEmpty { Spacer() }; MostraRecado().padding(.top, 8); Spacer() } }
             VolumeEscondido().frame(width: 1, height: 1).offset(x: -500)
         }
         .onReceive(NotificationCenter.default.publisher(for: .saiu)) { _ in pronta = false }
     }
 }
-/// As chaves de ligar do visual antigo.
-private struct ChavesAntigas: ViewModifier { func body(content: Content) -> some View { if Epoca.on { content.toggleStyle(ChaveAntiga()) } else { content } } }
 extension Notification.Name { static let saiu = Notification.Name("saiu") }
 
 struct Abas: View {
@@ -82,9 +84,9 @@ struct Abas: View {
         @Bindable var c = Caminho.eu
         VStack(spacing: 0) {
             // cada aba nasce na primeira visita e fica viva, com a página e a rolagem onde estavam
-            ZStack { ForEach(Aba.allCases, id: \.self) { a in if a == c.aba || vistas.contains(a) { Pilha(aba: a).opacity(a == c.aba ? 1 : 0).allowsHitTesting(a == c.aba).accessibilityHidden(a != c.aba) } } }
-            if !teclado { Pe() }
-        }
+            ZStack { ForEach(Aba.allCases, id: \.self) { a in if a == c.aba || a != .conta && vistas.contains(a) { Pilha(aba: a).opacity(a == c.aba || c.aba == .conta && a == c.antes ? 1 : 0).allowsHitTesting(a == c.aba).accessibilityHidden(a != c.aba).zIndex(a == .conta ? 2 : 0).transition(a == .conta ? .move(edge: .bottom) : .identity) } } }.animation(.easeOut(duration: 0.34), value: c.aba == .conta)
+            if !teclado, !Epoca.on { Pe() }
+        }.overlay(alignment: .bottom) { if Epoca.on, !teclado, c.aba != .conta { Pe().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { c.pe = $0 }.onDisappear { c.pe = 0 } } }
         .onChange(of: c.aba, initial: true) { _, a in vistas.insert(a) }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in teclado = true }.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in teclado = false }
         .onChange(of: c.aberto) { _, v in Gira.deixa(Epoca.on || v && !Livros.eu.ligado) }.onAppear { if Epoca.on { Gira.deixa(true) } }
@@ -109,12 +111,12 @@ struct Abas: View {
 
 struct Pilha: View {
     let aba: Aba
-    var body: some View { NavigationStack(path: Caminho.eu.pilha(aba)) { raiz.navigationDestination(for: Rota.self) { Destino(r: $0) } }.environment(\.aba, aba) }
-    @ViewBuilder private var raiz: some View { switch aba { case .inicio: Inicio(); case .novo: Novo(); case .radio: Radio(); case .biblioteca: if Epoca.on { BibliotecaAntiga() } else { Biblioteca() }; case .busca: Busca() } }
+    var body: some View { NavigationStack(path: Caminho.eu.pilha(aba)) { raiz.sobreAsAbas().navigationDestination(for: Rota.self) { Destino(r: $0).sobreAsAbas() } }.environment(\.aba, aba) }
+    @ViewBuilder private var raiz: some View { switch aba { case .inicio: Inicio(); case .novo: Novo(); case .radio: Radio(); case .biblioteca: if Epoca.on { BibliotecaAntiga() } else { Biblioteca() }; case .busca: Busca(); case .amigos: PaginaAmigos(); case .conta: Ajustes() } }
 }
 struct Destino: View {
     let r: Rota; private var a: Acervo { .eu }
-    var body: some View { pagina.toolbarRole(Epoca.on ? .automatic : .editor) }
+    var body: some View { if Epoca.on { pagina.modifier(Moldura()) } else { pagina.toolbarRole(.editor) } }
     @ViewBuilder private var pagina: some View {
         switch r {
         case .album(let k): if let o = a.porAlbum[k] { PaginaAlbum(o: o) } else { Sumiu() }
@@ -169,7 +171,7 @@ struct Entrada: View {
         if q.hasPrefix("ipod") { Ipod.eu.finge(q); return }
         switch q {
         case "antigonovo": c.aba = .novo; case "antigoradio": c.aba = .radio; case "antigobusca": c.aba = .busca; case "antigoartista": c.vai(.artista(a.albuns[2].a)); case "antigoletra": c.aberto = true; case "antigoajustes": c.vai(.ajustes); case "antigoeq": c.vai(.eq)
-        case "antigo": c.aba = .inicio; case "antigobib", "antigoestante", "antigomusicas": c.aba = .biblioteca; case "antigotoca", "antigofaixas": c.aberto = true; case "antigolado": Gira.deixa(true); Task { try? await Task.sleep(for: .seconds(1)); for s in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) { s.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } }
+        case "antigo": c.aba = .inicio; case "antigobib", "antigoestante", "antigomusicas": c.aba = .biblioteca; case "antigotoca", "antigofaixas": c.aberto = true; case "antigolado": Gira.deixa(true); Task { try? await Task.sleep(for: .seconds(1)); for s in cenasDaqui.compactMap({ $0 as? UIWindowScene }) { s.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } }
         case "antigoalbum": c.aba = .biblioteca; c.vai(.album(a.albuns[2].k)); case "ajvisual": c.vai(.ajuste(.visual))
         case "amigos", "amigosvazio": Amigos.eu.finge(vazio: q == "amigosvazio"); c.aba = .biblioteca; c.vai(.amigos)
         case "amigo": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.amigo("a1")); case "conversa": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.conversa("a1")); case "estante": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.estante("a1")); case "dele": Amigos.eu.finge(); c.aba = .biblioteca; if let x = Amigos.eu.estantes["a1"]?.first(where: { !$0.al.isEmpty }) { c.vai(.dele("a1", "al:" + x.a + "|" + x.al)) }

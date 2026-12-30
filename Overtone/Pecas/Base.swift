@@ -21,12 +21,12 @@ extension Font { static func geist(_ tam: CGFloat, _ peso: Int = 400) -> Font { 
 
 extension Color {
     static var marca: Color { .tinto }
-    static var t2: Color { .tinto.opacity(0.58) }
+    static var t2: Color { .tinto.opacity(Epoca.on ? 0.5 : 0.58) }
     static var t3: Color { .tinto.opacity(0.36) }
-    static var risco: Color { .tinto.opacity(Epoca.on ? 0.17 : 0.12) }
+    static var risco: Color { .tinto.opacity(Epoca.on ? 0.22 : 0.12) }
     static var chapa: Color { .tinto.opacity(Epoca.on ? 0.06 : 0.1) }
     /// O rosa do app de música do iOS 7 e 8.
-    static var rosa: Color { Epoca.preto ? Color(red: 0.36, green: 0.66, blue: 1) : Color(red: 0.09, green: 0.4, blue: 0.86) }
+    static let rosa = Color(red: 1, green: 0.176, blue: 0.333)
     init(hex: String) {
         let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x888888
         self.init(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
@@ -35,17 +35,19 @@ extension Color {
 
 extension ShapeStyle where Self == Color {
     /// A cor do texto: branco no escuro, preto no visual antigo, que é claro.
-    static var tinto: Color { Epoca.claro ? Color(red: 0.05, green: 0.05, blue: 0.06) : Color(red: 1, green: 1, blue: 1) }
+    static var tinto: Color { Epoca.on ? Color.dia(Color(red: 0.05, green: 0.05, blue: 0.06), Color(red: 1, green: 1, blue: 1)) : Color(red: 1, green: 1, blue: 1) }
     /// O que vai em cima de um botão cheio.
     static var sobre: Color { Epoca.on ? Color(red: 1, green: 1, blue: 1) : Color(red: 0, green: 0, blue: 0) }
 }
 
 /// A margem dos dois lados, a mesma em toda tela.
-let margem: CGFloat = 20
+var margem: CGFloat { Epoca.on ? 16 : 20 }
 /// Onde o conteúdo começa numa página que passa por trás do alto: logo abaixo da barra de voltar, em qualquer iPhone.
 @MainActor var abaixoDoAlto: CGFloat { bordas.top + 52 }
 /// As bordas da tela agora, direto da janela: não mudam no meio de uma animação.
-@MainActor var bordasJa: UIEdgeInsets { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow?.safeAreaInsets }.first ?? .zero }
+/// Só as telas do próprio iPhone. Espelhando, o iOS conta a TV ou o PC como outra tela do app, e uma folha aberta lá não aparece aqui.
+@MainActor var cenasDaqui: [UIScene] { UIApplication.shared.connectedScenes.filter { $0.session.role == .windowApplication } }
+@MainActor var bordasJa: UIEdgeInsets { cenasDaqui.compactMap { ($0 as? UIWindowScene)?.keyWindow?.safeAreaInsets }.first ?? .zero }
 @MainActor private var emPe = UIEdgeInsets(top: 47, left: 0, bottom: 34, right: 0)
 /// As bordas com o iPhone em pé, mesmo se ele acabou de estar deitado.
 @MainActor var bordas: UIEdgeInsets { let b = bordasJa; if b.top >= 20, b.left == 0 { emPe = b }; return emPe }
@@ -77,7 +79,8 @@ struct Toque: ButtonStyle {
 struct Selo: View {
     let x: Musica; var alto: CGFloat = 11; var fundo = true
     var body: some View {
-        if x.at { Image("selo-atmos").renderingMode(.template).resizable().scaledToFit().frame(height: alto).accessibilityLabel("Dolby Atmos") }
+        if Epoca.on { if x.at || x.bi > 0 { Text(x.at ? "Dolby Atmos" : "Lossless") } }
+        else if x.at { Image("selo-atmos").renderingMode(.template).resizable().scaledToFit().frame(height: alto).accessibilityLabel("Dolby Atmos") }
         else if x.bi > 0 {
             HStack(spacing: alto * 0.45) { Image("selo-ondas").renderingMode(.template).resizable().scaledToFit().frame(height: alto * 0.95); Image("selo-lossless").renderingMode(.template).resizable().scaledToFit().frame(height: alto * 0.86) }
                 .padding(.horizontal, fundo ? 8 : 0).padding(.vertical, fundo ? 4 : 0).background(fundo ? Color.tinto.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 5)).accessibilityElement().accessibilityLabel("Lossless")
@@ -108,7 +111,7 @@ func quanto(_ l: [Musica]) -> String {
 struct MostraRecado: View {
     var body: some View {
         let e = Recado.eu, t = e.texto
-        ZStack { if !t.isEmpty { if Epoca.on, e.botao.isEmpty { Text(t).font(.geist(16, 550)).foregroundStyle(Color(white: 1)).multilineTextAlignment(.center).padding(18).frame(width: 178).frame(minHeight: 118).background(.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 11)).transition(.opacity) } else { HStack(spacing: 14) { Text(t).font(.geist(14, 500)).multilineTextAlignment(e.botao.isEmpty ? .center : .leading); if !e.botao.isEmpty { Button { e.toca() } label: { Text(e.botao).font(.geist(14, 700)).lineLimit(1).fixedSize().frame(minHeight: 30).contentShape(Rectangle()) }.buttonStyle(Toque()) } }.padding(.horizontal, 18).padding(.vertical, e.botao.isEmpty ? 11 : 7).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 30).transition(.move(edge: .top).combined(with: .opacity)) } } }
+        ZStack { if !t.isEmpty { if Epoca.on, e.botao.isEmpty { Text(t).font(.geist(16, 550)).foregroundStyle(.tinto.opacity(0.7)).multilineTextAlignment(.center).padding(18).frame(width: 178).frame(minHeight: 118).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 9)).transition(.opacity) } else { HStack(spacing: 14) { Text(t).font(.geist(14, 500)).multilineTextAlignment(e.botao.isEmpty ? .center : .leading); if !e.botao.isEmpty { Button { e.toca() } label: { Text(e.botao).font(.geist(14, 700)).lineLimit(1).fixedSize().frame(minHeight: 30).contentShape(Rectangle()) }.buttonStyle(Toque()) } }.padding(.horizontal, 18).padding(.vertical, e.botao.isEmpty ? 11 : 7).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 30).transition(.move(edge: .top).combined(with: .opacity)) } } }
             .animation(.spring(duration: 0.4), value: t).allowsHitTesting(!t.isEmpty && !e.botao.isEmpty)
     }
 }

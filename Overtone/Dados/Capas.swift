@@ -29,6 +29,7 @@ struct Tom: Sendable, Equatable {
         let t = Task.detached(priority: .userInitiated) { () -> UIImage? in
             if Casa.demo { return Inventada.capa(c, CGFloat(lado)) }
             if c.hasPrefix("lv:") { let u = Pasta.livros.appendingPathComponent("\(c.dropFirst(3))/capa.jpg"); return (try? Data(contentsOf: u)).flatMap(UIImage.init(data:)).map { $0.preparingForDisplay() ?? $0 } }
+            if c.hasPrefix("pf:") { return (try? Data(contentsOf: FotosLista.arquivo(c))).flatMap(UIImage.init(data:)).map { $0.preparingForDisplay() ?? $0 } }
             if c.hasPrefix("am:") { if lado == Alta.lado || Amigos.porta.isEmpty { return nil }; guard let u = URL(string: "\(Amigos.porta)/c/\(c.dropFirst(3))/\(lado)"), let (b, _) = try? await Casa.sessao.data(from: u), let i = UIImage(data: b) else { return nil }; return i.preparingForDisplay() ?? i }
             let arq = Pasta.capas.appendingPathComponent("\(c.replacingOccurrences(of: ":", with: "-").replacingOccurrences(of: "/", with: "-"))-\(lado).jpg")
             if let b = try? Data(contentsOf: arq), let i = UIImage(data: b) { Espaco.usou(arq); return i.preparingForDisplay() ?? i }
@@ -108,7 +109,7 @@ struct Capa: View {
     @State private var i: UIImage?
     @State private var de = ""
     var body: some View {
-        let raio = Epoca.on && raio < 40 ? min(raio, 2) : raio, q = passos(lado ?? (grande ? 200 : 60)), v = (de == c ? i : nil) ?? melhorJa(c, q)
+        let raio = Epoca.on && raio < 40 ? 0 : raio, q = passos(lado ?? (grande ? 200 : 60)), v = (de == c ? i : nil) ?? melhorJa(c, q)
         (Epoca.on ? Color.vaga : Color.white.opacity(0.07))
             .overlay { if let v { Image(uiImage: v).resizable().interpolation(.high).scaledToFill() } else if !letra.isEmpty { Inicial(c: letra, lado: lado ?? 60) } else { Ic("music-notes-simple", max(14, (lado ?? 60) * 0.3)).foregroundStyle(Color.t3) } }
             .aspectRatio(1, contentMode: .fit).frame(width: lado, height: lado).clipShape(RoundedRectangle(cornerRadius: raio, style: .continuous))
