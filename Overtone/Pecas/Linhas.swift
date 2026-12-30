@@ -22,8 +22,8 @@ struct Linha: View {
                     if let n { ZStack { if agora { Pulso(anda: Tocador.eu.anda).foregroundStyle(Color.marca) } else { Text("\(n)").font(.geist(16)).monospacedDigit().foregroundStyle(Color.t2) } }.frame(width: 26) }
                     else { Capa(c: x.c, lado: lado, raio: 6).overlay { if agora { ZStack { RoundedRectangle(cornerRadius: 6).fill(.black.opacity(0.5)); Pulso(anda: Tocador.eu.anda) } } } }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(x.t).font(.geist(16, 500)).lineLimit(1)
-                        if sub != "" { Text(sub ?? x.a).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }
+                        Text(x.t).font(.geist(16, Epoca.on ? 600 : 500)).lineLimit(1)
+                        if sub != "" { Text(sub ?? x.a).font(.geist(Epoca.on ? 12.5 : 13.5)).foregroundStyle(Color.t2).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
                     if gosto, n == nil, a.favoritas.contains(x.id) { Ic("heart-fill", 11).foregroundStyle(Color.t3) }

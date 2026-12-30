@@ -13,9 +13,9 @@ struct TocandoAntigo: View {
             let W = g.size.width, H = g.size.height, b = bordas, r = Relogio.eu, d = max(1, r.dur)
             VStack(spacing: 0) {
                 ZStack {
-                    VStack(spacing: 0) { Text(modo == .letra ? tr("Lyrics", "Letra") : modo == .fila ? tr("Up Next", "A seguir") : tr("\(t.lugar + 1) of \(t.mostra.count)", "\(t.lugar + 1) de \(t.mostra.count)")).font(.geist(16, 550)); if !t.de.isEmpty, modo == .capa { Text(t.de).font(.geist(12)).foregroundStyle(.tinto.opacity(0.6)).lineLimit(1) } }.padding(.horizontal, 60)
-                    HStack { BotaoIc(ic: "caret-down", nome: tr("Close", "Fechar"), tam: 21) { Caminho.eu.aberto = false }; Spacer(); if modo == .capa, a.album(x) != nil { BotaoIc(ic: virou ? "vinyl-record" : "list", nome: tr("Songs on this album", "Músicas do álbum"), tam: 21) { withAnimation(.easeInOut(duration: 0.55)) { virou.toggle() } } } }.foregroundStyle(cor).padding(.horizontal, 6)
-                }.frame(height: 44).padding(.top, b.top)
+                    VStack(spacing: 0) { Text(modo == .letra ? tr("Lyrics", "Letra") : modo == .fila ? tr("Up Next", "A seguir") : tr("\(t.lugar + 1) of \(t.mostra.count)", "\(t.lugar + 1) de \(t.mostra.count)")).font(.geist(16, 550)); if !t.de.isEmpty, modo == .capa { Text(t.de).font(.geist(12)).lineLimit(1) } }.gravada().padding(.horizontal, 60)
+                    HStack { BotaoIc(ic: "caret-down", nome: tr("Close", "Fechar"), tam: 21) { Caminho.eu.aberto = false }; Spacer(); if modo == .capa, a.album(x) != nil { BotaoIc(ic: virou ? "vinyl-record" : "list", nome: tr("Songs on this album", "Músicas do álbum"), tam: 21) { withAnimation(.easeInOut(duration: 0.55)) { virou.toggle() } } } }.gravada().padding(.horizontal, 6)
+                }.frame(height: 44).padding(.top, b.top).background(Prata.barra).overlay(alignment: .bottom) { Prata.fio.frame(height: 0.7) }
                 ZStack {
                     switch modo {
                     case .letra: VistaLetra(x: x).padding(.horizontal, margem)
@@ -25,8 +25,8 @@ struct TocandoAntigo: View {
                         faixas(x, W).modifier(Vira(g: virou ? 180 : 0, frente: false)).allowsHitTesting(virou)
                     }
                 }.frame(width: W, height: min(W, H - b.top - b.bottom - 44 - 266)).clipped()
-                Corredor(v: r.seg / d, agulha: true, nome: tr("Position", "Posição")) { t.busca($0 * d) }.padding(.top, modo == .capa ? -14 : 0).zIndex(2)
-                HStack { Text(relogio(r.seg)); Spacer(); Selo(x: x, alto: 9.5, fundo: false).foregroundStyle(.tinto.opacity(0.7)); Spacer(); Text("-" + relogio(d - r.seg)) }.font(.geist(12)).monospacedDigit().foregroundStyle(.tinto.opacity(0.7)).padding(.horizontal, 12).padding(.top, -4)
+                Corredor(v: r.seg / d, agulha: true, nome: tr("Position", "Posição")) { t.busca($0 * d) }.padding(.horizontal, 14).padding(.top, 8).zIndex(2)
+                HStack { Text(relogio(r.seg)); Spacer(); Selo(x: x, alto: 9.5, fundo: false).foregroundStyle(.tinto.opacity(0.7)); Spacer(); Text("-" + relogio(d - r.seg)) }.font(.geist(12)).monospacedDigit().foregroundStyle(.tinto.opacity(0.7)).padding(.horizontal, 16).padding(.top, -3)
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
                     BotaoIc(ic: fav ? "heart-fill" : "heart", nome: tr("Favorite", "Favoritar"), tam: 21) { a.favorita(x) }.foregroundStyle(cor).disabled(x.deAmigo)
@@ -45,7 +45,7 @@ struct TocandoAntigo: View {
                     pe("shuffle", tr("Shuffle", "Misturar"), t.misturado, cor) { t.alternaMistura() }
                     pe("queue", tr("Up Next", "A seguir"), modo == .fila, cor) { modo = modo == .fila ? .capa : .fila }
                 }.padding(.horizontal, 10).padding(.bottom, max(8, b.bottom - 6))
-            }.frame(width: W, height: H).background { LinearGradient(colors: [tom.fundo, tom.baixo], startPoint: .top, endPoint: .bottom) }.contentShape(Rectangle())
+            }.frame(width: W, height: H).background { LinearGradient(colors: Prata.claro ? [Color(white: 0.965), Color(white: 0.8)] : [Color(white: 0.24), Color(white: 0.08)], startPoint: UnitPoint(x: 0.5, y: 0.5), endPoint: .bottom) }.contentShape(Rectangle())
                 .clipShape(RoundedRectangle(cornerRadius: baixa > 0 ? 40 : 0, style: .continuous)).offset(y: baixa)
                 .gesture(Arrasto(pode: { p, v in v.y > abs(v.x) && (modo == .capa && !virou || p.y < b.top + 44 || p.y > b.top + 44 + W) }, anda: { d in baixa = max(0, d.y) }, solta: { f in if let (d, v) = f, d.y > 110 || (d.y > 20 && v.y > 700) { Caminho.eu.aberto = false; return }; withAnimation(.spring(duration: 0.38)) { baixa = 0 } }))
         }.ignoresSafeArea().foregroundStyle(.tinto).task(id: x.c) { tom = await Capas.eu.tom(x.c); await Vivas.eu.deixa(x) }.sheet(isPresented: $onde) { OndeTocar() }
@@ -72,51 +72,54 @@ private struct Vira: ViewModifier, Animatable {
 /// A biblioteca de antes: tudo em botões emendados, os álbuns no Cover Flow ou nas prateleiras.
 struct BibliotecaAntiga: View {
     @AppStorage("parteBib") private var parte = Biblioteca.Parte.albuns
-    @AppStorage("estanteBib") private var prateleiras = false
+    @AppStorage("vistaBib") private var vistaBib = 0
     @State private var alb: [Album] = []
-    @State private var art: [Artista] = []
+    @State private var art: [(String, [Artista])] = []
     @State private var mus: [(String, [(Int, Musica)])] = []
     @State private var todas: [Musica] = []
     @State private var foco = 0
     @State private var nova = false
     @State private var nome = ""
     var body: some View {
-        let a = Acervo.eu, estante = Casa.demo && Demo.modo == "antigoestante" ? true : prateleiras
+        let a = Acervo.eu, vista = Casa.demo ? Demo.modo == "antigoestante" ? 2 : Demo.modo == "antigo" ? 1 : 0 : vistaBib
         VStack(spacing: 0) {
-            Titulo(t: tr("Library", "Biblioteca")) {
-                if parte == .albuns { BotaoIc(ic: estante ? "vinyl-record" : "squares-four", nome: estante ? "Cover Flow" : tr("Shelves", "Prateleiras"), tam: 21) { prateleiras.toggle() } }
+            Titulo(t: tr("Library", "Biblioteca"), fio: false) {
+                if parte == .albuns { Menu { Picker("", selection: $vistaBib) { Text(tr("Grid", "Grade")).tag(0); Text("Cover Flow").tag(1); Text(tr("Shelves", "Prateleiras")).tag(2) } } label: { Ic("squares-four", 20).frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(tr("How to show albums", "Como mostrar os álbuns")) }
                 Menu {
                     Button { nome = ""; nova = true } label: { Label(tr("New playlist", "Nova playlist"), systemImage: "plus") }
                     Section { Button { Caminho.eu.vai(.mes) } label: { Label(tr("Your month", "Seu mês"), systemImage: "headphones") }; Button { Caminho.eu.vai(.comprar) } label: { Label(tr("Buy later", "Comprar depois"), systemImage: "bag.fill") }; Button { Caminho.eu.vai(.faxina) } label: { Label(tr("Clean up", "Faxina"), systemImage: "sparkles") } }
                 } label: { Ic("dots-three", 21).frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(tr("More", "Mais"))
             }
-            Segmentos(l: [(Biblioteca.Parte.playlists, "Playlists"), (.artistas, tr("Artists", "Artistas")), (.albuns, tr("Albums", "Álbuns")), (.musicas, tr("Songs", "Músicas"))], v: $parte).padding(.horizontal, margem).padding(.vertical, 10)
+            Segmentos(l: [(Biblioteca.Parte.playlists, "Playlists"), (.artistas, tr("Artists", "Artistas")), (.albuns, tr("Albums", "Álbuns")), (.musicas, tr("Songs", "Músicas"))], v: $parte).padding(.horizontal, margem).padding(.top, 2).padding(.bottom, 9).modifier(NaBarra())
             if a.musicas.isEmpty { ScrollView { Espera() } } else {
                 switch parte {
-                case .albuns: if estante { Estante(l: alb) } else { flow }
+                case .albuns: if vista == 2 { Estante(l: alb) } else if vista == 1 { flow } else { GradeItunes(l: alb) }
                 case .playlists: ScrollView { VStack(spacing: 0) { porta("arrow-line-down", tr("Downloaded", "Baixadas"), 0, .baixadas); porta("book-open", "Audiobooks", 0, .livros); porta("users", tr("Friends", "Amigos"), Amigos.eu.novas, .amigos); ListaPlaylists { nome = ""; nova = true } }.padding(.bottom, 24) }
-                case .artistas: List { ForEach(art) { o in Button { Caminho.eu.vai(.artista(o.n)) } label: { HStack(spacing: 14) { Capa(c: o.c, lado: 54); VStack(alignment: .leading, spacing: 2) { Text(o.n).font(.geist(17)).lineLimit(1); Text(o.l.count == 1 ? tr("1 song", "1 música") : tr("\(o.l.count) songs", "\(o.l.count) músicas")).font(.geist(13)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 12).foregroundStyle(Color.t3) }.contentShape(Rectangle()) }.buttonStyle(.plain).modifier(LinhaLisa()) } }.listStyle(.plain).scrollContentBackground(.hidden)
+                case .artistas: List { ForEach(art, id: \.0) { s in Section { ForEach(s.1) { o in Button { Caminho.eu.vai(.artista(o.n)) } label: { HStack(spacing: 14) { Capa(c: o.c, lado: 54); VStack(alignment: .leading, spacing: 2) { Text(o.n).font(.geist(17)).lineLimit(1); Text(o.l.count == 1 ? tr("1 song", "1 música") : tr("\(o.l.count) songs", "\(o.l.count) músicas")).font(.geist(13)).foregroundStyle(Color.t2) }; Spacer() }.contentShape(Rectangle()) }.buttonStyle(.plain).modifier(LinhaLisa()) } } header: { letra(s.0) }.sectionIndexLabel(Text(s.0)) } }.listStyle(.plain).scrollContentBackground(.hidden).listSectionIndexVisibility(.visible).tint(Color.tinta)
                 case .musicas:
-                    List { ForEach(mus, id: \.0) { s in Section { ForEach(s.1, id: \.1.id) { i, x in Linha(x: x) { Tocador.eu.toca(todas, i, de: tr("Songs", "Músicas")) }.padding(.trailing, 10).modifier(LinhaLisa(fundo: .listra(i))) } } header: { Text(s.0).font(.geist(14, 550)).foregroundStyle(.tinto).frame(maxWidth: .infinity, alignment: .leading).listRowInsets(EdgeInsets(top: 5, leading: margem, bottom: 5, trailing: margem)) }.sectionIndexLabel(Text(s.0)) } }
+                    List { LinhaMistura(l: todas, de: tr("Songs", "Músicas")).modifier(LinhaLisa()); ForEach(mus, id: \.0) { s in Section { ForEach(s.1, id: \.1.id) { i, x in Linha(x: x) { Tocador.eu.toca(todas, i, de: tr("Songs", "Músicas")) }.padding(.trailing, 10).modifier(LinhaLisa(fundo: .listra(i))) } } header: { letra(s.0) }.sectionIndexLabel(Text(s.0)) } }
                         .listStyle(.plain).scrollContentBackground(.hidden).listSectionIndexVisibility(.visible).tint(Color.tinta)
                 }
             }
         }.foregroundStyle(.tinto).naCorDeAgora().toolbar(.hidden, for: .navigationBar)
         .task(id: parte.rawValue + "\(a.musicas.count)") {
             if Casa.demo, Demo.modo == "antigomusicas" { parte = .musicas }
+            func inicial(_ t: String) -> String { let c = t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).uppercased().first.map(String.init) ?? "#"; return c.first?.isLetter == true && c.first?.isASCII == true ? c : "#" }
             func antes(_ x: String, _ y: String) -> Bool { x.localizedStandardCompare(y) == .orderedAscending }
             switch parte {
             case .albuns: alb = a.albuns.sorted { $0.a != $1.a ? antes($0.a, $1.a) : $0.y < $1.y }; if foco == 0, let x = Tocador.eu.atual, let i = alb.firstIndex(where: { $0.k == x.k }) { foco = i }
-            case .artistas: art = a.artistas.sorted { antes($0.n, $1.n) }
+            case .artistas: art = Dictionary(grouping: a.artistas.sorted { antes($0.n, $1.n) }) { inicial($0.n) }.sorted { $0.key == "#" ? false : $1.key == "#" ? true : $0.key < $1.key }.map { ($0.key, $0.value) }
             case .musicas:
                 todas = TodasMusicas.arruma("", "t"); var g: [(String, [(Int, Musica)])] = [], onde: [String: Int] = [:]
-                for (i, x) in todas.enumerated() { let c = x.t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).uppercased().first.map(String.init) ?? "#", k = c.first?.isLetter == true && c.first?.isASCII == true ? c : "#"; if let n = onde[k] { g[n].1.append((i, x)) } else { onde[k] = g.count; g.append((k, [(i, x)])) } }
+                for (i, x) in todas.enumerated() { let k = inicial(x.t); if let n = onde[k] { g[n].1.append((i, x)) } else { onde[k] = g.count; g.append((k, [(i, x)])) } }
                 mus = g.sorted { $0.0 == "#" ? false : $1.0 == "#" ? true : $0.0 < $1.0 }
             default: break
             }
         }
         .alert(tr("New playlist", "Nova playlist"), isPresented: $nova) { TextField(tr("Name", "Nome"), text: $nome); Button(tr("Create", "Criar")) { let n = nome.trimmingCharacters(in: .whitespaces); if !n.isEmpty { Task { if let i = await a.fazPlaylist(n, []) { Caminho.eu.vai(.lista(i)) } } } }; Button(tr("Cancel", "Cancelar"), role: .cancel) {} }
     }
+    /// A faixa cinza de cada letra.
+    private func letra(_ t: String) -> some View { FaixaLetra(t: t).listRowInsets(EdgeInsets()) }
     /// As capas em cima, e as músicas da que está na frente embaixo.
     private var flow: some View {
         let o = alb.indices.contains(foco) ? alb[foco] : nil, l = Acervo.eu.m(o?.l ?? [])
@@ -143,7 +146,7 @@ private struct LinhaLisa: ViewModifier { var fundo = Color.clear; func body(cont
 /// Um botão só de contorno, na cor da página.
 struct Contorno: View {
     let ic, t: String; var cheio = false; var largo = false; let f: () -> Void
-    var body: some View { let c = Color.tinta; Button(action: f) { HStack(spacing: 6) { if !ic.isEmpty { Ic(ic, 12) }; Text(t).font(.geist(13.5, 550)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(cheio ? Color.sobre.opacity(0.85) : c).padding(.horizontal, 12).frame(maxWidth: largo ? .infinity : nil).frame(height: largo ? 34 : 30).background(cheio ? c : .clear, in: RoundedRectangle(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c, lineWidth: 1)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.96)) }
+    var body: some View { Button(action: f) { HStack(spacing: 6) { if !ic.isEmpty { Ic(ic, 12) }; Text(t).font(.geist(13, 700)).lineLimit(1).minimumScaleFactor(0.8) }.padding(.horizontal, 12).frame(maxWidth: largo ? .infinity : nil).frame(height: largo ? 36 : 30).relevo(cheio).contentShape(Rectangle()) }.buttonStyle(Toque()) }
 }
 /// O trilho de metal embaixo das capas: corre a coleção inteira de uma vez.
 private struct Trilho: View {
@@ -197,7 +200,7 @@ struct AjusteVisual: View {
             } header: { TituloGrupo(t: tr("Look", "Visual")) } footer: { Text(tr("Classic is how the iPhone's music app used to be. Turn the iPhone sideways for Cover Flow.", "O antigo é como o app de música do iPhone era. Vire o iPhone de lado pro Cover Flow.")).font(.geist(13)).foregroundStyle(Color.t2) }
             if antigo { Section { Picker(tr("Background", "Fundo"), selection: $preto) { Text(tr("White", "Branco")).tag(false); Text(tr("Black", "Preto")).tag(true) }.pickerStyle(.inline).labelsHidden() } header: { TituloGrupo(t: tr("Background", "Fundo")) } }
             Section { Toggle(isOn: $icone) { HStack(spacing: 14) { Image("IconeAntigo").resizable().frame(width: 46, height: 46).clipShape(RoundedRectangle(cornerRadius: 10.5, style: .continuous)); Text(tr("Classic icon", "Ícone antigo")).font(.geist(17)) } }.tint(.green) } footer: { Text(tr("Changes Overtone on your Home Screen.", "Muda o Overtone na sua tela de início.")).font(.geist(13)).foregroundStyle(Color.t2) }
-            Section { Button { Ipod.eu.entra() } label: { HStack(spacing: 14) { Mini(); VStack(alignment: .leading, spacing: 2) { Text(tr("Turn into an iPod", "Virar um iPod")).font(.geist(17, 550)); Text(tr("Just music and the click wheel", "Só música e a roda")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 13).foregroundStyle(Color.t3) }.padding(.vertical, 6).contentShape(Rectangle()) }.buttonStyle(.plain) } footer: { Text(tr("To come back: Settings, then Back to Overtone.", "Pra voltar: Ajustes, depois Voltar pro Overtone.")).font(.geist(13)).foregroundStyle(Color.t2) }
+            Section { Button { Ipod.eu.entra() } label: { HStack(spacing: 14) { Mini(); VStack(alignment: .leading, spacing: 2) { Text(tr("Turn into an iPod", "Virar um iPod")).font(.geist(17, 550)); Text(tr("Just music and the click wheel", "Só música e a roda")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 13).foregroundStyle(Color.t3) }.padding(.vertical, 6).contentShape(Rectangle()) }.buttonStyle(.plain) } footer: { Text(tr("To come back: Back to Overtone, in the iPod's main menu.", "Pra voltar: Voltar pro Overtone, no menu principal do iPod.")).font(.geist(13)).foregroundStyle(Color.t2) }
         }.listRowBackground(Color.linhaLista).listRowSeparatorTint(Color.risco) }.emGrupos().navigationTitle(tr("Look", "Visual")).navigationBarTitleDisplayMode(.inline).naCorDeAgora()
             .onChange(of: antigo) { _, v in Epoca.poe(v) }.onChange(of: preto) { _, v in Epoca.poePreto(v) }
             .onChange(of: icone) { _, v in if v != (UIApplication.shared.alternateIconName != nil) { UIApplication.shared.setAlternateIconName(v ? "AppIconClassic" : nil) { e in if e != nil { Task { @MainActor in icone = UIApplication.shared.alternateIconName != nil } } } } }

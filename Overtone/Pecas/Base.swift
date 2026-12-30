@@ -26,7 +26,7 @@ extension Color {
     static var risco: Color { .tinto.opacity(Epoca.on ? 0.17 : 0.12) }
     static var chapa: Color { .tinto.opacity(Epoca.on ? 0.06 : 0.1) }
     /// O rosa do app de música do iOS 7 e 8.
-    static let rosa = Color(red: 1, green: 0.176, blue: 0.333)
+    static var rosa: Color { Epoca.preto ? Color(red: 0.36, green: 0.66, blue: 1) : Color(red: 0.09, green: 0.4, blue: 0.86) }
     init(hex: String) {
         let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x888888
         self.init(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
@@ -108,7 +108,7 @@ func quanto(_ l: [Musica]) -> String {
 struct MostraRecado: View {
     var body: some View {
         let e = Recado.eu, t = e.texto
-        ZStack { if !t.isEmpty { HStack(spacing: 14) { Text(t).font(.geist(14, 500)).multilineTextAlignment(e.botao.isEmpty ? .center : .leading); if !e.botao.isEmpty { Button { e.toca() } label: { Text(e.botao).font(.geist(14, 700)).lineLimit(1).fixedSize().frame(minHeight: 30).contentShape(Rectangle()) }.buttonStyle(Toque()) } }.padding(.horizontal, 18).padding(.vertical, e.botao.isEmpty ? 11 : 7).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 30).transition(.move(edge: .top).combined(with: .opacity)) } }
+        ZStack { if !t.isEmpty { if Epoca.on, e.botao.isEmpty { Text(t).font(.geist(16, 550)).foregroundStyle(Color(white: 1)).multilineTextAlignment(.center).padding(18).frame(width: 178).frame(minHeight: 118).background(.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 11)).transition(.opacity) } else { HStack(spacing: 14) { Text(t).font(.geist(14, 500)).multilineTextAlignment(e.botao.isEmpty ? .center : .leading); if !e.botao.isEmpty { Button { e.toca() } label: { Text(e.botao).font(.geist(14, 700)).lineLimit(1).fixedSize().frame(minHeight: 30).contentShape(Rectangle()) }.buttonStyle(Toque()) } }.padding(.horizontal, 18).padding(.vertical, e.botao.isEmpty ? 11 : 7).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 30).transition(.move(edge: .top).combined(with: .opacity)) } } }
             .animation(.spring(duration: 0.4), value: t).allowsHitTesting(!t.isEmpty && !e.botao.isEmpty)
     }
 }

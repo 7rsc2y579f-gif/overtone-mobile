@@ -30,28 +30,46 @@ extension View {
 
 /// O alto das abas: o nome grande e os botões da página.
 struct Titulo<B: View>: View {
-    let t: String; @ViewBuilder let botoes: () -> B
+    let t: String; var fio = true; @ViewBuilder let botoes: () -> B
     var body: some View { if Epoca.on { antigo } else { novo } }
-    private var antigo: some View { ZStack { Text(t).font(.geist(17, 600)).accessibilityAddTraits(.isHeader); HStack(spacing: 0) { Spacer(); botoes() }.foregroundStyle(Color.tinta) }.frame(height: 44).padding(.horizontal, margem - 11).overlay(alignment: .bottom) { Rectangle().fill(.tinto.opacity(0.16)).frame(height: 0.5) } }
+    private var antigo: some View { ZStack { Text(t).font(.geist(19, 700)).gravada().accessibilityAddTraits(.isHeader); HStack(spacing: 0) { Spacer(); botoes() }.gravada() }.frame(height: 44).padding(.horizontal, margem - 11).background { Prata.barra.ignoresSafeArea(edges: .top) }.overlay(alignment: .bottom) { if fio { Prata.fio.frame(height: 0.7) } }.navigationTitle(t) }
     private var novo: some View { HStack(spacing: 4) { Text(t).font(.geist(30, 700)).tracking(-0.7).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader); Spacer(minLength: 8); botoes() }.frame(height: 44).padding(.leading, margem).padding(.trailing, margem - 11).padding(.top, 4) }
 }
-extension Titulo where B == EmptyView { init(t: String) { self.init(t: t) { EmptyView() } } }
+extension Titulo where B == EmptyView { init(t: String, fio: Bool = true) { self.init(t: t, fio: fio) { EmptyView() } } }
 
-/// A barra colada embaixo: o que está tocando e as cinco abas.
+/// A barra colada embaixo: o que está tocando e as abas, com a do iPod no visual antigo.
 struct Pe: View {
     var body: some View {
         let c = Caminho.eu, x = Tocador.eu.atual, t = Cores.eu.tom[c.aba] ?? Tom()
         VStack(spacing: 0) {
-            if let m = Livros.eu.atual { Fio(v: m.feito); LivroTocado(m: m) } else if let x { AndaFina(); Tocada(x: x) }
+            if let m = Livros.eu.atual { Fio(v: m.feito); LivroTocado(m: m) } else if let x { if Epoca.on { TocadaVisor(x: x) } else { AndaFina(); Tocada(x: x) } }
             HStack(spacing: 0) {
                 aba(.inicio, "house", tr("Home", "Início")); aba(.novo, "squares-four", tr("New", "Novo")); aba(.radio, "radio", tr("Radio", "Rádio")); aba(.biblioteca, "vinyl-record", tr("Library", "Biblioteca")); aba(.busca, "magnifying-glass", tr("Search", "Buscar"))
-            }.padding(.top, 5).padding(.horizontal, 6).padding(.bottom, -8)
-        }.background { t.baixo.ignoresSafeArea(edges: .bottom).animation(.easeOut(duration: 0.5), value: t) }
+                if Epoca.on { Button { Ipod.eu.entra() } label: { rotulo("iPod", false) { FormaIpod().fill(style: FillStyle(eoFill: true)).frame(width: 15.5, height: 25) } }.buttonStyle(Toque(escala: 0.92)).accessibilityLabel("iPod") }
+            }.padding(.top, Epoca.on ? 2 : 5).padding(.horizontal, Epoca.on ? 2 : 6).padding(.bottom, -8).background { if Epoca.on { AbasPretas().ignoresSafeArea(edges: .bottom) } }
+        }.background { if Epoca.on { Prata.barra.overlay(alignment: .top) { Prata.fio.frame(height: 0.7) } } else { t.baixo.ignoresSafeArea(edges: .bottom).animation(.easeOut(duration: 0.5), value: t) } }
+    }
+    /// Uma aba do antigo: a acesa fica azul, sobre um vidro mais claro.
+    private func rotulo<I: View>(_ n: String, _ on: Bool, @ViewBuilder _ ic: () -> I) -> some View {
+        VStack(spacing: 2) { ic().frame(height: 27).modifier(AcesoAntigo(on: on)); Text(n).font(.geist(10, 600)).lineLimit(1).foregroundStyle(Color(white: on ? 1 : 0.62)) }
+            .frame(maxWidth: .infinity).frame(height: 47).background(Color(white: 1).opacity(on ? 0.15 : 0), in: RoundedRectangle(cornerRadius: 4)).contentShape(Rectangle())
     }
     private func aba(_ a: Aba, _ i: String, _ n: String) -> some View {
         let c = Caminho.eu, on = c.aba == a
-        return Button { if on { c.pilhas[a] = [] } else { c.aba = a } } label: { VStack(spacing: 3) { Ic(on && i != "magnifying-glass" ? i + "-fill" : i, 24); Text(n).font(.geist(10.5, on ? 600 : 500)).lineLimit(1) }.foregroundStyle(on ? Color.tinta : .tinto.opacity(0.55)).frame(maxWidth: .infinity).frame(height: 46).contentShape(Rectangle()) }
+        return Button { if on { c.pilhas[a] = [] } else { c.aba = a } } label: {
+            if Epoca.on { rotulo(n, on) { Ic(on && i != "magnifying-glass" ? i + "-fill" : i, 25) } }
+            else { VStack(spacing: 3) { Ic(on && i != "magnifying-glass" ? i + "-fill" : i, 24); Text(n).font(.geist(10.5, on ? 600 : 500)).lineLimit(1) }.foregroundStyle(on ? Color.tinta : .tinto.opacity(0.55)).frame(maxWidth: .infinity).frame(height: 46).contentShape(Rectangle()) }
+        }
             .buttonStyle(Toque(escala: 0.92)).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+/// O iPod num desenho só: o corpo, a tela e a roda.
+private struct FormaIpod: Shape {
+    func path(in r: CGRect) -> Path {
+        let w = r.width, h = r.height; var p = Path(roundedRect: r, cornerRadius: w * 0.17)
+        p.addRoundedRect(in: CGRect(x: w * 0.15, y: h * 0.09, width: w * 0.7, height: h * 0.33), cornerSize: CGSize(width: 1, height: 1))
+        let d = w * 0.68, c = CGPoint(x: w / 2, y: h * 0.7); p.addEllipse(in: CGRect(x: c.x - d / 2, y: c.y - d / 2, width: d, height: d))
+        let m = d * 0.36; p.addEllipse(in: CGRect(x: c.x - m / 2, y: c.y - m / 2, width: m, height: m)); return p
     }
 }
 /// O tempo da música, num fio.

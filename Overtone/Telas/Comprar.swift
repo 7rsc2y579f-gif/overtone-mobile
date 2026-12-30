@@ -69,8 +69,8 @@ struct LinhaZ: View {
         HStack(spacing: 12) {
             Capa(c: x.capa, lado: 52, raio: 7).grayscale(apagada ? 1 : 0).brightness(apagada ? -0.12 : 0)
             VStack(alignment: .leading, spacing: 2) { Text(x.t).font(.geist(16, 550)); Text(sub.isEmpty ? x.a : sub).font(.geist(13.5)).foregroundStyle(.tinto.opacity(0.62)) }.lineLimit(1); Spacer(minLength: 0)
-            if !lista { let tem = q.tem(x); BotaoIc(ic: tem ? "check" : "plus", nome: tem ? tr("Saved", "Guardada") : tr("Buy later", "Comprar depois"), tam: 20, area: 40) { if !tem { q.guarda(x) } } }
-            Button { q.ouve(x) } label: { Ic(toca ? "pause-fill" : "play-fill", 15).frame(width: 34, height: 34).placa(toca ? 0.32 : 0.15, .redondo).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(toca ? tr("Stop preview", "Parar o trecho") : tr("Hear a preview", "Ouvir um trecho"))
+            if !lista, Epoca.on { let tem = q.tem(x); Button { if !tem { q.guarda(x) } } label: { Text(tem ? tr("SAVED", "GUARDADA") : tr("SAVE", "GUARDAR")).font(.geist(11.5, 700)).padding(.horizontal, 9).frame(height: 25).relevo(!tem, 4).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).fixedSize() } else if !lista { let tem = q.tem(x); BotaoIc(ic: tem ? "check" : "plus", nome: tem ? tr("Saved", "Guardada") : tr("Buy later", "Comprar depois"), tam: 20, area: 40) { if !tem { q.guarda(x) } } }
+            Button { q.ouve(x) } label: { Ic(toca ? "pause-fill" : "play-fill", Epoca.on ? 11 : 15).frame(width: Epoca.on ? 28 : 34, height: Epoca.on ? 28 : 34).placa(toca ? 0.32 : 0.15, .redondo).overlay { if Epoca.on { Circle().strokeBorder(Color.rosa, lineWidth: 1) } }.frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(toca ? tr("Stop preview", "Parar o trecho") : tr("Hear a preview", "Ouvir um trecho"))
         }.frame(height: 66)
     }
 }

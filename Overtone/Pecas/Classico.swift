@@ -6,12 +6,13 @@ extension Color {
     /// O fundo da página: branco, ou preto pra quem escolheu a tela preta.
     static var papel: Color { Epoca.claro ? Color(white: 1) : Color(white: 0) }
     /// O fundo das listas em grupos, com as linhas por cima.
-    static var mesa: Color { Epoca.claro ? Color(red: 0.937, green: 0.937, blue: 0.957) : Color(white: 0) }
+    static var mesa: Color { Epoca.claro ? Color(red: 0.796, green: 0.82, blue: 0.85) : Color(white: 0.1) }
     /// Um aviso que precisa ser lido, no claro e no escuro.
     static var alerta: Color { Epoca.claro ? Color(red: 0.78, green: 0.25, blue: 0.08) : Color(red: 1, green: 0.79, blue: 0.66) }
+    /// As barras de cima e de baixo, um tom acima da página.
     /// O quadradinho de uma capa que ainda não chegou.
     static var vaga: Color { Epoca.claro ? Color(red: 0.91, green: 0.91, blue: 0.93) : Color(white: 0.16) }
-    static var linhaLista: Color { !Epoca.on ? .tinto.opacity(0.09) : Epoca.claro ? Color(white: 1) : Color(white: 0.11) }
+    static var linhaLista: Color { !Epoca.on ? .tinto.opacity(0.09) : Epoca.claro ? Color(white: 0.975) : Color(white: 0.17) }
 }
 
 /// Onde a placa vai: um botão, um botão redondo ou um cartão.
@@ -29,7 +30,7 @@ private struct Placado: ViewModifier {
     @ViewBuilder private func antigo(_ c: Content) -> some View {
         let f = RoundedRectangle(cornerRadius: 5)
         switch p {
-        case .botao: if op >= 0.5 { c.background(Color.rosa, in: f) } else if op > 0 { c.foregroundStyle(Color.rosa).overlay(f.strokeBorder(Color.rosa, lineWidth: 1)) } else { c }
+        case .botao: if op > 0 { c.relevo(op >= 0.5) } else { c }
         case .redondo: if op >= 0.5 { c.background(Color.rosa, in: .circle) } else { c.foregroundStyle(Color.rosa) }
         case .cartao: if op >= 0.5 { c.background(Color.rosa, in: f) } else { c.background(.tinto.opacity(op > 0 ? (Epoca.claro ? 0.05 : 0.1) : 0), in: f) }
         }
@@ -51,32 +52,41 @@ struct AltoAntigo<A: View, T: View, B: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 14) { arte(); VStack(alignment: .leading, spacing: 3) { nomes() }.multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }
             botoes()
-        }.padding(.horizontal, margem).padding(.vertical, 14).overlay(alignment: .bottom) { Rectangle().fill(Color.risco).frame(height: 0.5) }
+        }.padding(.horizontal, margem).padding(.vertical, 14).background(FundoAlto()).overlay(alignment: .bottom) { Color(white: Epoca.claro ? 0.72 : 0.02).frame(height: 0.7) }
     }
 }
+/// O cinza-claro atrás da capa, no alto de um disco ou de uma lista.
+struct FundoAlto: View { var body: some View { LinearGradient(colors: Epoca.claro ? [Color(white: 0.985), Color(white: 0.895)] : [Color(white: 0.16), Color(white: 0.09)], startPoint: .top, endPoint: .bottom) } }
 struct NomeAntigo: View { let t: String; var body: some View { Text(t).font(.geist(17, 550)).lineLimit(3) } }
 struct SubAntigo: View { let t: String; var body: some View { if !t.isEmpty { Text(t).font(.geist(13)).foregroundStyle(Color.t2).lineLimit(2) } } }
 
 /// Um grupo de coração ou de ícone, no lugar da capa.
 struct ArteIcone: View {
     let ic: String; var lado: CGFloat = 118
-    var body: some View { RoundedRectangle(cornerRadius: 2).fill(LinearGradient(colors: [Color(red: 1, green: 0.37, blue: 0.23), Color.rosa], startPoint: .top, endPoint: .bottom)).frame(width: lado, height: lado).overlay { Ic(ic, lado * 0.42).foregroundStyle(Color(white: 1)) } }
+    var body: some View { RoundedRectangle(cornerRadius: 2).fill(LinearGradient(colors: [Color(red: 0.45, green: 0.72, blue: 0.97), Color(red: 0.08, green: 0.34, blue: 0.78)], startPoint: .top, endPoint: .bottom)).frame(width: lado, height: lado).overlay { Ic(ic, lado * 0.42).foregroundStyle(Color(white: 1)) } }
 }
 
 /// O quadradinho colorido dos Ajustes.
 struct IconeAjuste: View {
     let ic: String
     static let cores: [String: String] = ["device-mobile": "#8e8e93", "speaker-high": "#ff2d55", "vinyl-record": "#ff9500", "book-open": "#ff9500", "users": "#4cd964", "headphones": "#5856d6", "moon-stars": "#5856d6", "cloud-arrow-down": "#34aadc", "plugs-connected": "#007aff", "gear-six": "#8e8e93"]
-    var body: some View { let c = Color(hex: Self.cores[ic] ?? "#8e8e93"); Ic(ic, 19).foregroundStyle(Color(white: 1)).frame(width: 29, height: 29).background(c, in: RoundedRectangle(cornerRadius: 6.5, style: .continuous)) }
+    var body: some View { let c = Color(hex: Self.cores[ic] ?? "#8e8e93"); Ic(ic, 19).foregroundStyle(Color(white: 1)).frame(width: 29, height: 29).background { let f = RoundedRectangle(cornerRadius: 6, style: .continuous); ZStack { f.fill(c.gradient); LinearGradient(colors: [Color(white: 1).opacity(0.5), Color(white: 1).opacity(0.12)], startPoint: .top, endPoint: .bottom).frame(height: 14).frame(maxHeight: .infinity, alignment: .top).clipShape(f); f.strokeBorder(.black.opacity(0.25), lineWidth: 0.6) } } }
 }
 
+/// O que fica dentro da barra de cima, embaixo do nome.
+struct NaBarra: ViewModifier { func body(content: Content) -> some View { if Epoca.on { content.background(LinearGradient(colors: Prata.claro ? [Color(white: 0.83), Color(white: 0.76)] : [Color(white: 0.17), Color(white: 0.12)], startPoint: .top, endPoint: .bottom)).overlay(alignment: .bottom) { Prata.fio.frame(height: 0.7) } } else { content } } }
+/// A primeira linha das listas: misturar tudo.
+struct LinhaMistura: View {
+    let l: [Musica], de: String
+    var body: some View { Button { Tocador.eu.mistura(l, de: de) } label: { HStack(spacing: 10) { Ic("shuffle", 17); Text(tr("Shuffle", "Misturar")).font(.geist(17)); Spacer() }.foregroundStyle(Color.rosa).frame(height: 36).contentShape(Rectangle()) }.buttonStyle(.plain) }
+}
 /// Uma página de ajustes: lista em grupos no antigo, formulário no visual de sempre.
 struct Folha<C: View>: View { @ViewBuilder let c: () -> C; var body: some View { if Epoca.on { List { c() } } else { Form { c() } } } }
 
 extension View {
     /// As páginas em lista. No antigo: de ponta a ponta, em grupos, sobre cinza-claro ou preto.
     @ViewBuilder func emGrupos() -> some View {
-        if Epoca.on { listStyle(.grouped).scrollContentBackground(.hidden).background(Color.mesa.ignoresSafeArea()) } else { scrollContentBackground(.hidden).contentMargins(.horizontal, margem, for: .scrollContent) }
+        if Epoca.on { listStyle(.insetGrouped).scrollContentBackground(.hidden).background(Listrado()) } else { scrollContentBackground(.hidden).contentMargins(.horizontal, margem, for: .scrollContent) }
     }
 }
 
@@ -124,7 +134,7 @@ struct EqAntigo: View {
         }.listRowBackground(Color.linhaLista).listRowSeparatorTint(Color.risco) }.emGrupos().navigationTitle(tr("Equalizer", "Equalizador")).navigationBarTitleDisplayMode(.inline).naCorDeAgora()
     }
 }
-struct TituloGrupo: View { let t: String; var body: some View { if Epoca.on { Text(t.uppercased()).font(.geist(13)).foregroundStyle(Color.t2).textCase(nil) } else { Text(t).font(.geist(15, 600)).foregroundStyle(.tinto.opacity(0.85)).textCase(nil) } } }
+struct TituloGrupo: View { let t: String; var body: some View { if Epoca.on { Text(t).font(.geist(16, 700)).foregroundStyle(Prata.claro ? Color(red: 0.3, green: 0.34, blue: 0.42) : Color(white: 0.75)).shadow(color: Prata.luz, radius: 0, y: Prata.claro ? 1 : -1).textCase(nil) } else { Text(t).font(.geist(15, 600)).foregroundStyle(.tinto.opacity(0.85)).textCase(nil) } } }
 private struct FaixaAntiga: View {
     let v: Double, nome: String, muda: (Double) -> Void
     @State private var de: Double?

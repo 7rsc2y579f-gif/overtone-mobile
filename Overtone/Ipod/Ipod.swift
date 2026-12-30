@@ -113,6 +113,7 @@ import SwiftUI
             if !Livros.eu.l.isEmpty { l.append(Item(t: "Audiobooks") { self.vai(self.livros()) }) }
             l += [Item(t: tr("Shuffle Songs", "Aleatório"), seta: false) { let q = self.aqui(Acervo.eu.musicas); if q.isEmpty { return }; Tocador.eu.mistura(q, de: tr("Songs", "Músicas")); self.agora() }, Item(t: tr("Settings", "Ajustes")) { self.vai(self.ajustes()) }]
             if Tocador.eu.atual != nil || Livros.eu.ligado { l.append(Item(t: tr("Now Playing", "Tocando agora")) { self.agora() }) }
+            l.append(Item(t: tr("Back to Overtone", "Voltar pro Overtone")) { self.sai() })
             return l
         }
     }
@@ -166,7 +167,6 @@ import SwiftUI
                 self.troca(tr("Repeat", "Repetir"), [tr("Off", "Não"), tr("All", "Todas"), tr("One", "Uma")][Tocador.eu.repete]) { Tocador.eu.poeRepete((Tocador.eu.repete + 1) % 3) },
                 self.troca(tr("Show", "Mostrar"), self.soDaqui ? tr("On this iPhone", "Neste iPhone") : tr("Everything", "Tudo")) { self.soDaqui.toggle() },
                 Item(t: tr("Storage", "Espaço")) { self.vai(self.espaco()) },
-                Item(t: tr("Back to Overtone", "Voltar pro Overtone")) { self.sai() },
             ]
         }
     }

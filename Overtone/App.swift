@@ -64,13 +64,15 @@ struct Raiz: View {
     var body: some View {
         ZStack {
             Color.papel.ignoresSafeArea()
-            if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)) } } else { Entrada { pronta = true } }
-            if !Ipod.eu.ligado { VStack { MostraRecado().padding(.top, 8); Spacer() } }
+            if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)).modifier(ChavesAntigas()) } } else { Entrada { pronta = true } }
+            if !Ipod.eu.ligado { VStack { if Epoca.on, Recado.eu.botao.isEmpty { Spacer() }; MostraRecado().padding(.top, 8); Spacer() } }
             VolumeEscondido().frame(width: 1, height: 1).offset(x: -500)
         }
         .onReceive(NotificationCenter.default.publisher(for: .saiu)) { _ in pronta = false }
     }
 }
+/// As chaves de ligar do visual antigo.
+private struct ChavesAntigas: ViewModifier { func body(content: Content) -> some View { if Epoca.on { content.toggleStyle(ChaveAntiga()) } else { content } } }
 extension Notification.Name { static let saiu = Notification.Name("saiu") }
 
 struct Abas: View {
@@ -112,7 +114,7 @@ struct Pilha: View {
 }
 struct Destino: View {
     let r: Rota; private var a: Acervo { .eu }
-    var body: some View { pagina.toolbarRole(.editor) }
+    var body: some View { pagina.toolbarRole(Epoca.on ? .automatic : .editor) }
     @ViewBuilder private var pagina: some View {
         switch r {
         case .album(let k): if let o = a.porAlbum[k] { PaginaAlbum(o: o) } else { Sumiu() }

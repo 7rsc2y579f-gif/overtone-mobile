@@ -29,9 +29,9 @@ struct CaixaAntiga: View {
     let c, t, s: String, r: Rota; let toca: () -> Void
     var body: some View {
         NavigationLink(value: r) {
-            VStack(spacing: 2) {
-                Color.clear.aspectRatio(1, contentMode: .fit).overlay { CapaCheia(c: c, lado: 240) }.clipped().padding(.bottom, 5)
-                Text(t).font(.geist(12.5)).lineLimit(1); Text(s).font(.geist(11.5)).foregroundStyle(Color.t2).lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Color.clear.aspectRatio(1, contentMode: .fit).overlay { CapaCheia(c: c, lado: 240) }.clipped().shadow(color: .black.opacity(0.4), radius: 2.5, y: 1.5).padding(.bottom, 6)
+                Text(t).font(.geist(12.5, 600)).lineLimit(1); Text(s).font(.geist(11.5)).foregroundStyle(Color.t2).lineLimit(1)
             }.contentShape(Rectangle())
         }.buttonStyle(Toque(escala: 0.98)).overlay(alignment: .top) { Color.clear.aspectRatio(1, contentMode: .fit).allowsHitTesting(false).overlay(alignment: .bottomTrailing) { Button(action: toca) { Circle().fill(Color(white: 1).opacity(0.86)).frame(width: 26, height: 26).overlay { Ic("play-fill", 11).foregroundStyle(Color.rosa).offset(x: 1) }.padding(7).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(tr("Play \(t)", "Tocar \(t)")) } }
     }
@@ -92,7 +92,7 @@ struct CabecaAlbum: View {
     var body: some View {
         VStack(spacing: 14) {
             HStack(alignment: .top, spacing: 14) {
-                Capa(c: o.c, lado: 118, grande: true)
+                Capa(c: o.c, lado: 118, grande: true).shadow(color: .black.opacity(0.4), radius: 3, y: 2)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(o.t).font(.geist(17, 550)).lineLimit(3)
                     Button { Caminho.eu.vai(.artista(o.a)) } label: { Text(o.a).font(.geist(15)).foregroundStyle(Color.rosa).lineLimit(1) }.buttonStyle(Toque()).disabled(Acervo.eu.porArtista[o.a] == nil)
@@ -102,6 +102,6 @@ struct CabecaAlbum: View {
                 Spacer(minLength: 0)
             }
             Trio(l: l, de: o.t, tinta: .black).frame(maxWidth: .infinity, alignment: .leading)
-        }.padding(.horizontal, margem).padding(.top, abaixoDoAlto)
+        }.padding(.horizontal, margem).padding(.top, abaixoDoAlto + 14).padding(.bottom, 14).background(FundoAlto()).overlay(alignment: .bottom) { Color(white: Epoca.claro ? 0.72 : 0.02).frame(height: 0.7) }
     }
 }
