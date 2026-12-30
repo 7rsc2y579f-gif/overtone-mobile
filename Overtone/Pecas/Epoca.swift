@@ -3,7 +3,7 @@ import SwiftUI
 /// O visual antigo: o app como o de música do iPhone era por volta de 2013, com o Cover Flow e as prateleiras de antes. O de sempre continua igual.
 enum Epoca {
     nonisolated(unsafe) private(set) static var on = UserDefaults.standard.bool(forKey: "classico")
-    @MainActor static func poe(_ v: Bool) { if on == v { return }; on = v; UserDefaults.standard.set(v, forKey: "classico"); barra(); Caminho.eu.visual += 1; Gira.deixa(v) }
+    @MainActor static func poe(_ v: Bool) { if on == v { return }; on = v; UserDefaults.standard.set(v, forKey: "classico"); barra(); Caminho.eu.visual += 1; Gira.deixa(v); if !v { Figuras.solta() } }
     @MainActor static func barra() {
         let n = UINavigationBarAppearance(); n.configureWithTransparentBackground()
         n.largeTitleTextAttributes = [.font: UIFont.geist(33, 700)]; n.titleTextAttributes = [.font: UIFont.geist(17, 600)]

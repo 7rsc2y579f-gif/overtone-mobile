@@ -177,7 +177,7 @@ struct Entrada: View {
         case "musicas": c.aba = .biblioteca; c.vai(.musicas); case "artistas": c.aba = .biblioteca; c.vai(.artistas); case "albuns": c.aba = .biblioteca; c.vai(.albuns); case "ajustes": c.vai(.ajustes); case "favoritas": c.vai(.favoritas)
         case "toca", "lossless", "letra", "fila", "onde", "joga", "deitado": c.aberto = true
         case "tunel": Tocador.eu.finge(l, n, tunel: true); Baixados.eu.finge(l.enumerated().filter { $0.offset % 5 != 1 && $0.offset % 5 != 3 }.map(\.element.id)); c.aberto = true
-        case "livros": Livros.eu.finge(abre: false); Servidor.eu.finge(); c.aba = .biblioteca; c.vai(.livros); case "livro": Livros.eu.finge(abre: false); c.aba = .biblioteca; c.vai(.livros); c.vai(.livro("demo")); case "ouve", "ouvetexto", "elementos": Livros.eu.finge(abre: true); c.aberto = true; case "barralivro": Livros.eu.finge(abre: true)
+        case "livros", "antigolivros": Livros.eu.finge(abre: false); Servidor.eu.finge(); c.aba = .biblioteca; c.vai(.livros); case "livro": Livros.eu.finge(abre: false); c.aba = .biblioteca; c.vai(.livros); c.vai(.livro("demo")); case "ouve", "ouvetexto", "elementos": Livros.eu.finge(abre: true); c.aberto = true; case "barralivro": Livros.eu.finge(abre: true)
         case "faxina": c.aba = .biblioteca; c.vai(.faxina); case "mes": c.aba = .biblioteca; c.vai(.mes); case "eq": Equaliza.eu.liga = true; Equaliza.eu.g = [5, 2, -1, 1, 3]; c.aba = .biblioteca; c.vai(.eq); case "cartao": c.cartao = l[n]
         case "frase": c.aba = .busca; case "novas": c.aba = .radio; Sintonia.eu.fora = true; case "comprar": c.aba = .biblioteca; c.vai(.comprar)
         default: break

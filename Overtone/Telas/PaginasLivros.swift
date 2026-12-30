@@ -30,8 +30,8 @@ struct PaginaLivros: View {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if let n = e.lendo { HStack(spacing: 14) { ProgressView(); Text(n.t > 0 ? tr("Reading page \(n.p) of \(n.t)", "Lendo a página \(n.p) de \(n.t)") : tr("Opening the book", "Abrindo o livro")).monospacedDigit(); Spacer(); Button(tr("Cancel", "Cancelar")) { e.deixaDeLer() }.font(.geist(15, 600)) }.font(.geist(15)).padding(.horizontal, margem).frame(height: 44) }
                 if l.isEmpty, fora.isEmpty, casa.isEmpty { vazio } else {
-                    if let m = l.first { Agora(m: m) }
-                    if !resto.isEmpty { Cabeca(t: tr("On your shelf", "Na sua estante")).padding(.top, 14); grade(resto) }
+                    if let m = l.first { if Epoca.on { antigo(m) } else { Agora(m: m) } }
+                    if !resto.isEmpty { Cabeca(t: tr("On your shelf", "Na sua estante")).padding(.top, 14); if Epoca.on { Nicho { ForEach(resto) { m in NavigationLink(value: Rota.livro(m.id)) { CapaLivro(m, 92, raio: 2).overlay(alignment: .bottom) { if m.ouvidas > 0 { Fio(v: m.feito).padding(6) } }.shadow(color: .black.opacity(0.8), radius: 5, y: 5) }.buttonStyle(Toque(escala: 0.96)).accessibilityLabel(m.t).contextMenu { MenuLivro(m: m) } } } } else { grade(resto) } }
                     if !fora.isEmpty { Cabeca(t: tr("Already recorded", "Já gravados")).padding(.top, 14)
                         Tres { ForEach(fora) { p in Button { if let i = e.pega(p) { Caminho.eu.vai(.livro(i)) } } label: { rotulo(CapaLivro(c: p.arte, t: p.t, tem: p.capa, larga: Tres<EmptyView>.larga), p.t, horas(p.dur)) }.buttonStyle(Toque(escala: 0.97)) } } }
                     if !casa.isEmpty { Cabeca(t: tr("On your server", "No seu servidor"), r: .livrosServidor).padding(.top, 14); Tres { ForEach(casa.prefix(6)) { LivroDaCasa(x: $0) } }
@@ -42,6 +42,13 @@ struct PaginaLivros: View {
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { escolhe = true } label: { Ic("plus", 22) }.tint(.white).accessibilityLabel(tr("Add a book", "Pôr um livro")) } }
         .fileImporter(isPresented: $escolhe, allowedContentTypes: [.epub, .pdf, .plainText]) { r in if case .success(let u) = r { e.le(u) } }
         .task { await e.buscaProntos(); await Servidor.eu.busca() }.refreshable { await e.buscaProntos(); await Servidor.eu.busca() }
+    }
+    /// No visual clássico: o gravador de rolo, e embaixo o que está nele.
+    private func antigo(_ m: LivroMeu) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Gravador(m: m).padding(.horizontal, 12)
+            NavigationLink(value: Rota.livro(m.id)) { HStack(spacing: 14) { CapaLivro(m, 46, raio: 3); VStack(alignment: .leading, spacing: 2) { Text(m.t).font(.geist(19, 600)).lineLimit(1); Text([m.a, m.feito >= 1 ? tr("Finished", "Terminado") : tr("\(horas(m.falta)) left", "faltam \(horas(m.falta))")].filter { !$0.isEmpty }.joined(separator: ", ")).font(.geist(14)).foregroundStyle(Color.t2).lineLimit(1) }; Spacer(minLength: 0); Ic("caret-right", 16).foregroundStyle(Color.t2) }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.98)).padding(.horizontal, margem)
+        }
     }
     private var vazio: some View {
         VStack(spacing: 14) {
