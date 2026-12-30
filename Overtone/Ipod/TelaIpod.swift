@@ -8,13 +8,16 @@ struct TelaIpod: View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
             ZStack {
-                if W > H { FlowDeitado(l: e.albuns, foco: Binding(get: { e.foco }, set: { e.foco = $0; e.mexeu() })).onAppear { e.preparaFlow() } } else { empe(W, H) }
+                if W > H, let q = e.pag.peca as? FotosIpod {
+                    q.vista(H / 300, g.size).contentShape(Rectangle()).onTapGesture { e.centro() }.gesture(DragGesture(minimumDistance: 24).onEnded { v in if abs(v.translation.width) > abs(v.translation.height) { v.translation.width < 0 ? e.proxima() : e.volta() } })
+                } else if W > H, e.pag.peca == nil { FlowDeitado(l: e.albuns, foco: Binding(get: { e.foco }, set: { e.foco = $0; e.mexeu() })).onAppear { e.preparaFlow() } } else { empe(W, H) }
                 if e.apagado { Color.black.contentShape(Rectangle()).onTapGesture { e.acende() }.accessibilityLabel(tr("Wake the screen", "Acender a tela")).accessibilityAddTraits(.isButton) }
             }.frame(width: W, height: H)
         }.ignoresSafeArea().persistentSystemOverlays(e.apagado ? .hidden : .automatic).statusBarHidden()
         .preferredColorScheme(e.claroFora ? .light : .dark)
         .task { await Acervo.eu.abre(); if Casa.demo { Demo.abre() } else { Tocador.eu.lembra(); Prontas.eu.roda() }; e.abre() }.onAppear { Gira.deixa(true); e.abre() }
-        .onChange(of: Acervo.eu.musicas.count) { e.atualiza() }.onChange(of: Tocador.eu.atual == nil) { e.atualiza() }.onChange(of: Rede.eu.temRede) { e.atualiza() }
+        .onChange(of: e.pag.peca == nil || e.pag.peca is FotosIpod) { _, v in if e.ligado { Gira.deixa(v) } }.onChange(of: e.pag.peca?.acesa ?? false) { _, v in UIApplication.shared.isIdleTimerDisabled = v }
+        .onChange(of: Acervo.eu.musicas.count) { e.atualiza() }.onChange(of: Tocador.eu.atual == nil) { e.atualiza() }.onChange(of: Rede.eu.temRede) { e.atualiza() }.onChange(of: Volume.eu.v) { _, v in e.segura(v) }.task(id: Tocador.eu.atual?.id) { await e.pegaLetra() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in e.acende() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in e.mexeu() }
     }
@@ -67,6 +70,7 @@ private struct Vidro: View {
                     case .lista(let meio): Linhas(u: u, p: p, larga: meio ? g.size.width * 0.52 : g.size.width, tudo: g.size)
                     case .flow: FlowIpod(u: u, tam: g.size).padding(.top, 30 * u)
                     case .tocando: AgoraIpod(u: u, tam: CGSize(width: g.size.width, height: g.size.height - 30 * u)).padding(.top, 30 * u)
+                    case .peca: if let q = p.peca { q.vista(u, CGSize(width: g.size.width, height: g.size.height - 30 * u)).padding(.top, 30 * u) }
                     }
                 }.id(n).transition(.asymmetric(insertion: .move(edge: e.indo ? .trailing : .leading), removal: .move(edge: e.indo ? .leading : .trailing)))
                 Alto1(u: u, t: p.t).frame(width: p.tipo == .lista(meio: true) ? g.size.width * 0.52 : g.size.width, height: 30 * u)
@@ -85,6 +89,7 @@ private struct Alto1: View {
         let anda = Livros.eu.ligado ? Livros.eu.quer : Tocador.eu.anda, tem = Livros.eu.ligado || Tocador.eu.atual != nil
         HStack(spacing: 8 * u) {
             Text(t).font(fo(15 * u)).lineLimit(1); Spacer(minLength: 4 * u)
+            if Ipod.eu.horaNoAlto { TimelineView(.everyMinute) { x in Text(x.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Ipod.eu.local))).font(fo(13 * u)).monospacedDigit() }.fixedSize() }
             if Ipod.eu.trava { Image(systemName: "lock.fill").resizable().scaledToFit().frame(width: 10 * u, height: 12 * u).foregroundStyle(Color(hex: "#5b5f66")) }
             if tem { Image(systemName: anda ? "play.fill" : "pause.fill").resizable().scaledToFit().frame(width: 11 * u, height: 11 * u).foregroundStyle(Color(hex: "#2b7fd0")) }
             let c = CGFloat(carga < 0 ? 1 : carga)
@@ -110,7 +115,10 @@ private struct Linhas: View {
                 }
                 if q > c { ZStack(alignment: .top) { Color(hex: "#e4e6e9"); let t = max(18 * u, area * CGFloat(c) / CGFloat(q)); Capsule().fill(LinearGradient(colors: [Color(hex: "#7cc0f0"), Color(hex: "#2f86d8")], startPoint: .leading, endPoint: .trailing)).padding(.horizontal, 1).frame(height: t).offset(y: (area - t) * CGFloat(p.topo) / CGFloat(max(1, q - c))) }.frame(width: 9 * u).overlay(alignment: .leading) { Rectangle().fill(Color(hex: "#bfc2c7")).frame(width: 0.7) } }
             }.frame(width: larga, height: area).background(.white).padding(.top, 30 * u).background(.white).compositingGroup().shadow(color: .black.opacity(larga < tudo.width ? 0.4 : 0), radius: 4).zIndex(1)
-            if larga < tudo.width { Passeia(lado: tudo.height * 1.3).frame(width: tudo.width - larga, height: tudo.height).clipped() }
+            if larga < tudo.width {
+                let ic = p.itens.indices.contains(p.sel) ? p.itens[p.sel].ic : nil, t = CGSize(width: tudo.width - larga, height: tudo.height)
+                ZStack { Passeia(lado: tudo.height * 1.3); if ic == "agora" { FotoFlow(c: Livros.eu.atual.map { $0.capa ? "lv:" + $0.id : "" } ?? Tocador.eu.atual?.c ?? "", lado: tudo.height).transition(.opacity) } else if let ic { PreviaIpod(ic: ic, tam: t).id(ic).transition(.opacity) } }.frame(width: t.width, height: t.height).clipped().animation(.easeInOut(duration: 0.28), value: ic)
+            }
         }
     }
     private func linha(_ x: Ipod.Item, _ on: Bool, _ alta: Bool) -> some View {
@@ -164,24 +172,41 @@ private struct AgoraIpod: View {
                     if let livro { Text("\(Int(livro.feito * 100))%").font(fo(12.5 * u, "")).foregroundStyle(.gray).padding(.top, 4 * u) } else if x != nil { HStack(spacing: 7 * u) { Text(tr("\(t.lugar + 1) of \(t.mostra.count)", "\(t.lugar + 1) de \(t.mostra.count)")); if t.misturado { Image(systemName: "shuffle") }; if t.repetindo > 0 { Image(systemName: t.repetindo == 2 ? "repeat.1" : "repeat") } }.font(fo(12.5 * u, "")).foregroundStyle(.gray).padding(.top, 4 * u) }
                 }.padding(.top, 8 * u); Spacer(minLength: 0)
             }.padding(.leading, 18 * u).padding(.trailing, 10 * u).padding(.top, 24 * u).frame(height: tam.height, alignment: .top)
-            BarraIpod(u: u, livro: livro?.feito).padding(.horizontal, 14 * u).padding(.bottom, 15 * u)
+            if Ipod.eu.modo == .letra, livro == nil { LetraIpod(u: u, tam: tam) } else { BarraIpod(u: u, livro: livro?.feito).padding(.horizontal, 14 * u).padding(.bottom, 15 * u) }
         }.frame(width: tam.width, height: tam.height)
+    }
+}
+/// A letra na tela toda, seguindo a música. A roda corre pra cima e pra baixo.
+private struct LetraIpod: View {
+    let u: CGFloat, tam: CGSize
+    var body: some View {
+        let e = Ipod.eu, l = e.versos, agora = e.verso, i = min(max(0, l.count - 1), max(0, agora + e.desvio))
+        VStack(spacing: 9 * u) {
+            ForEach(-3...3, id: \.self) { d in let k = i + d; Text(l.indices.contains(k) ? l[k].t : " ").font(fo((k == agora ? 16.5 : 14) * u, k == agora ? "Bold" : "Medium")).foregroundStyle(k == agora ? .black : Color(white: 0.55)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8) }
+        }.padding(.horizontal, 16 * u).frame(width: tam.width, height: tam.height).background(.white).clipped()
     }
 }
 private struct BarraIpod: View {
     let u: CGFloat, livro: Double?
     var body: some View {
         let e = Ipod.eu, r = Relogio.eu, vol = e.volumeAte > .now, s = e.procura ?? r.seg, d = max(1, r.dur), v = vol ? Volume.eu.v : livro ?? min(1, max(0, s / d))
+        if livro == nil, !vol, e.modo == .estrela {
+            let n = Tocador.eu.atual.flatMap { e.estrelas[$0.id] } ?? 0
+            HStack(spacing: 13 * u) { ForEach(1...5, id: \.self) { k in Image(systemName: k <= n ? "star.fill" : "circle.fill").font(.system(size: (k <= n ? 17 : 5) * u)).foregroundStyle(k <= n ? Color(hex: "#2b7fd0") : Color(hex: "#8a8e95")).frame(width: 20 * u) } }.frame(maxWidth: .infinity).frame(height: 18 * u).accessibilityLabel(tr("Rating \(n)", "Nota \(n)"))
+        } else if livro == nil, !vol, e.modo == .mistura {
+            HStack(spacing: 0) { Image(systemName: "shuffle").font(.system(size: 13 * u, weight: .bold)).padding(.trailing, 10 * u); ForEach([false, true], id: \.self) { k in let on = Tocador.eu.misturado == k; Text(k ? tr("Songs", "Músicas") : tr("Off", "Não")).font(fo(12.5 * u)).foregroundStyle(on ? .white : .black).frame(width: 82 * u, height: 20 * u).background { if on { Azul() } else { Color(hex: "#e6e8eb") } } } }.frame(maxWidth: .infinity).frame(height: 18 * u)
+        } else {
         HStack(spacing: 10 * u) {
             if vol { Image(systemName: "speaker.fill") } else if livro == nil { Text(relogio(s)) }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     LinearGradient(colors: [Color(hex: "#d2d5d9"), Color(hex: "#f6f7f8")], startPoint: .top, endPoint: .bottom).border(Color(hex: "#aeb1b6"), width: 0.8)
-                    if e.procura == nil || vol { LinearGradient(stops: [.init(color: Color(hex: "#8fd0f6"), location: 0), .init(color: Color(hex: "#3b93df"), location: 0.5), .init(color: Color(hex: "#2b7fd0"), location: 0.51), .init(color: Color(hex: "#4ba2e6"), location: 1)], startPoint: .top, endPoint: .bottom).frame(width: g.size.width * v) }
+                    if e.modo != .corre || vol { LinearGradient(stops: [.init(color: Color(hex: "#8fd0f6"), location: 0), .init(color: Color(hex: "#3b93df"), location: 0.5), .init(color: Color(hex: "#2b7fd0"), location: 0.51), .init(color: Color(hex: "#4ba2e6"), location: 1)], startPoint: .top, endPoint: .bottom).frame(width: g.size.width * v) }
                     else { Rectangle().fill(Color(hex: "#2b7fd0")).frame(width: 11 * u, height: 11 * u).rotationEffect(.degrees(45)).offset(x: g.size.width * v - 5.5 * u) }
                 }
             }.frame(height: 15 * u)
             if vol { Image(systemName: "speaker.wave.3.fill") } else if livro == nil { Text("-" + relogio(d - s)) }
         }.font(fo(13 * u)).monospacedDigit().foregroundStyle(.black).frame(height: 18 * u)
+        }
     }
 }

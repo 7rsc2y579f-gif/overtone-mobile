@@ -88,16 +88,17 @@ import SwiftUI
     }
 
     // MARK: fila deste iPhone
+    /// O som de uma música: do iPhone, do amigo ou do servidor.
+    static func pedaco(_ x: Musica) -> AVURLAsset? {
+        if let u = Baixados.eu.arquivo(x.id) { return AVURLAsset(url: u) }
+        if x.deAmigo { return Amigos.eu.som(x).map { AVURLAsset(url: $0) } }
+        let q = Rede.eu.qualidade; guard let u = Casa.url("/som/\(x.id)" + (q == .original ? "" : "?q=\(q.rawValue)")) else { return nil }
+        // o endereço não tem extensão: diz pro iOS que tipo de som é
+        let tipo = q != .original ? "audio/mp4" : x.f.hasPrefix("FLAC") ? "audio/flac" : x.f.hasPrefix("MP3") ? "audio/mpeg" : "audio/mp4"
+        return AVURLAsset(url: u, options: [AVURLAssetOverrideMIMETypeKey: tipo])
+    }
     private func item(_ n: Int) -> AVPlayerItem? {
-        guard fila.indices.contains(n) else { return nil }; let x = fila[n]; let v: AVURLAsset
-        if let u = Baixados.eu.arquivo(x.id) { v = AVURLAsset(url: u) }
-        else if x.deAmigo { guard let u = Amigos.eu.som(x) else { return nil }; v = AVURLAsset(url: u) }
-        else {
-            let q = Rede.eu.qualidade; guard let u = Casa.url("/som/\(x.id)" + (q == .original ? "" : "?q=\(q.rawValue)")) else { return nil }
-            // o endereço não tem extensão: diz pro iOS que tipo de som é
-            let tipo = q != .original ? "audio/mp4" : x.f.hasPrefix("FLAC") ? "audio/flac" : x.f.hasPrefix("MP3") ? "audio/mpeg" : "audio/mp4"
-            v = AVURLAsset(url: u, options: [AVURLAssetOverrideMIMETypeKey: tipo])
-        }
+        guard fila.indices.contains(n) else { return nil }; let x = fila[n]; guard let v = Self.pedaco(x) else { return nil }
         let p = AVPlayerItem(asset: v); p.allowedAudioSpatializationFormats = .monoStereoAndMultichannel; p.preferredForwardBufferDuration = 0; if Equaliza.eu.liga, !x.at { Equaliza.poe(p) }
         let ini = Amigos.eu.junto == nil ? Habito.eu.comeco(x.id) : 0; if ini > 0, ini < x.s - 20 { p.seek(to: CMTime(seconds: ini, preferredTimescale: 600), completionHandler: nil) }
         dono[ObjectIdentifier(p)] = n; return p

@@ -6,8 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1.8"
-    CURRENT_PROJECT_VERSION: "11"
+    MARKETING_VERSION: "2.2.0"
+    CURRENT_PROJECT_VERSION: "13"
     TARGETED_DEVICE_FAMILY: "1"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -46,4 +46,8 @@ targets:
         UIDesignRequiresCompatibility: true
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         NSLocalNetworkUsageDescription: Overtone plays the music from your own server.
+        NSPhotoLibraryUsageDescription: "The iPod shows your photos and videos on its screen. They never leave this iPhone."
+        NSContactsUsageDescription: "The iPod lists your contacts in Extras. They never leave this iPhone."
+        NSCalendarsFullAccessUsageDescription: "The iPod shows your events in Extras. They never leave this iPhone."
+        NSAlarmKitUsageDescription: "The iPod sets the alarms you create in Extras."
         ITSAppUsesNonExemptEncryption: false
