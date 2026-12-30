@@ -8,7 +8,7 @@ private struct LinhaAjuste: View {
 }
 private extension View {
     /// O jeito de todas as páginas de ajustes: vidro escuro sobre a cor da página.
-    func ajustes(_ t: String) -> some View { scrollContentBackground(.hidden).contentMargins(.horizontal, margem, for: .scrollContent).navigationTitle(t).navigationBarTitleDisplayMode(.inline).textCase(nil).naCorDeAgora() }
+    func ajustes(_ t: String) -> some View { emGrupos().navigationTitle(t).navigationBarTitleDisplayMode(.inline).textCase(nil).naCorDeAgora() }
 }
 private func alto(_ t: String) -> some View { TituloGrupo(t: t) }
 private func pe(_ t: String) -> some View { Text(t).font(.geist(13)).foregroundStyle(Color.t2) }
@@ -17,7 +17,7 @@ struct Ajustes: View {
     @State private var ocupa = ""
     var body: some View {
         let g = Amigos.eu, l = Livros.eu
-        Form { Group {
+        Folha { Group {
             Section { CartaoPerfil() }
             Section {
                 NavigationLink(value: Rota.ajuste(.visual)) { LinhaAjuste(ic: "device-mobile", t: tr("Look and iPod", "Visual e iPod"), v: Epoca.on ? tr("Classic", "Antigo") : "Overtone") }
@@ -66,7 +66,7 @@ private struct CartaoPerfil: View {
 
 struct PaginaAjuste: View {
     let q: Ajuste
-    var body: some View { switch q { case .visual: AjusteVisual(); case .som: AjusteSom(); case .livros: Form { Group { AjusteLivros() }.listRowBackground(Color.linhaLista) }.ajustes("Audiobooks"); case .capas: AjusteCapas(); case .espaco: AjusteEspaco(); case .geral: AjusteGeral(); case .servidor: AjusteServidor() } }
+    var body: some View { switch q { case .visual: AjusteVisual(); case .som: AjusteSom(); case .livros: Folha { Group { AjusteLivros() }.listRowBackground(Color.linhaLista) }.ajustes("Audiobooks"); case .capas: AjusteCapas(); case .espaco: AjusteEspaco(); case .geral: AjusteGeral(); case .servidor: AjusteServidor() } }
 }
 
 private struct AjusteSom: View {
@@ -76,7 +76,7 @@ private struct AjusteSom: View {
     @AppStorage("parelho") private var parelho = true
     @AppStorage("descanso") private var descanso = true
     var body: some View {
-        Form { Group {
+        Folha { Group {
             Section { Picker(tr("On Wi-Fi", "No Wi-Fi"), selection: $wifi) { op }; Picker(tr("On mobile data", "Nos dados móveis"), selection: $cel) { op }; Picker(tr("Downloads", "Downloads"), selection: $bai) { op } } header: { alto(tr("Quality", "Qualidade")) } footer: { pe(tr("AAC uses much less data than the original.", "O AAC gasta bem menos dados que o original.")) }
             Section {
                 NavigationLink(value: Rota.eq) { LabeledContent(tr("Equalizer", "Equalizador"), value: Equaliza.eu.liga ? tr("On", "Ligado") : tr("Off", "Desligado")) }
@@ -96,7 +96,7 @@ private struct AjusteCapas: View {
     @State private var m = Espaco.Medidas()
     @State private var limpa = false
     var body: some View {
-        Form { Group {
+        Folha { Group {
             Section {
                 Picker(tr("Limit", "Limite"), selection: $mb) { ForEach(Espaco.opcoes, id: \.self) { Text(Espaco.nome($0)).tag($0) } }
                 VStack(alignment: .leading, spacing: 10) {
@@ -117,7 +117,7 @@ private struct AjusteEspaco: View {
     @State private var tira = false
     var body: some View {
         @Bindable var p = Prontas.eu; let b = Baixados.eu, partes: [(String, Int, Double)] = [(tr("Songs", "Músicas"), m.musicas, 0.95), ("Audiobooks", m.livros, 0.62), (tr("Covers", "Capas"), m.capas, 0.38), (tr("Covers that move", "Capas que se mexem"), m.vivas, 0.22)]
-        Form { Group {
+        Folha { Group {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .firstTextBaseline) { Text(Espaco.peso(m.total)).font(.geist(26, 700)).monospacedDigit(); Spacer(); Text(tr("\(Espaco.peso(m.livre)) free on the iPhone", "\(Espaco.peso(m.livre)) livres no iPhone")).font(.geist(13.5)).foregroundStyle(Color.t2) }
@@ -138,7 +138,7 @@ private struct AjusteEspaco: View {
 private struct AjusteGeral: View {
     @State private var lingua = Lingua.escolha
     var body: some View {
-        Form { Group {
+        Folha { Group {
             Section { Picker(tr("Language", "Idioma"), selection: $lingua) { Text(tr("Same as iPhone", "O do iPhone")).tag(""); Text("English").tag("en"); Text("Português").tag("pt") } }
             AjusteEscutas()
             Section { NavigationLink { Licencas() } label: { Text(tr("Licenses", "Licenças")) } }
@@ -153,7 +153,7 @@ private struct AjusteServidor: View {
     @State private var ms: Int?
     var body: some View {
         let a = Acervo.eu
-        Form { Group {
+        Folha { Group {
             Section {
                 HStack(spacing: 12) { Circle().fill(ms == nil ? Color.t3 : (ms ?? -1) < 0 ? Color.alerta : .green).frame(width: 9, height: 9); Text(ms == nil ? tr("Checking", "Conferindo") : (ms ?? -1) < 0 ? tr("Didn't answer", "Não respondeu") : tr("Connected", "Conectado")); Spacer(); if let ms, ms >= 0 { Text("\(ms) ms").foregroundStyle(Color.t2).monospacedDigit() } }
                 LabeledContent(tr("Address", "Endereço")) { Text(Casa.demo ? "demo" : Casa.endereco.replacingOccurrences(of: "https://", with: "")).lineLimit(1).truncationMode(.middle) }

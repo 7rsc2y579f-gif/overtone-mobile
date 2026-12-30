@@ -97,7 +97,7 @@ struct BibliotecaAntiga: View {
                 case .playlists: ScrollView { VStack(spacing: 0) { porta("arrow-line-down", tr("Downloaded", "Baixadas"), 0, .baixadas); porta("book-open", "Audiobooks", 0, .livros); porta("users", tr("Friends", "Amigos"), Amigos.eu.novas, .amigos); ListaPlaylists { nome = ""; nova = true } }.padding(.bottom, 24) }
                 case .artistas: List { ForEach(art) { o in Button { Caminho.eu.vai(.artista(o.n)) } label: { HStack(spacing: 14) { Capa(c: o.c, lado: 54); VStack(alignment: .leading, spacing: 2) { Text(o.n).font(.geist(17)).lineLimit(1); Text(o.l.count == 1 ? tr("1 song", "1 música") : tr("\(o.l.count) songs", "\(o.l.count) músicas")).font(.geist(13)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 12).foregroundStyle(Color.t3) }.contentShape(Rectangle()) }.buttonStyle(.plain).modifier(LinhaLisa()) } }.listStyle(.plain).scrollContentBackground(.hidden)
                 case .musicas:
-                    List { ForEach(mus, id: \.0) { s in Section { ForEach(s.1, id: \.1.id) { i, x in Linha(x: x) { Tocador.eu.toca(todas, i, de: tr("Songs", "Músicas")) }.modifier(LinhaLisa(fundo: .listra(i))) } } header: { Text(s.0).font(.geist(14, 550)).foregroundStyle(.tinto) }.sectionIndexLabel(Text(s.0)) } }
+                    List { ForEach(mus, id: \.0) { s in Section { ForEach(s.1, id: \.1.id) { i, x in Linha(x: x) { Tocador.eu.toca(todas, i, de: tr("Songs", "Músicas")) }.padding(.trailing, 10).modifier(LinhaLisa(fundo: .listra(i))) } } header: { Text(s.0).font(.geist(14, 550)).foregroundStyle(.tinto).frame(maxWidth: .infinity, alignment: .leading).listRowInsets(EdgeInsets(top: 5, leading: margem, bottom: 5, trailing: margem)) }.sectionIndexLabel(Text(s.0)) } }
                         .listStyle(.plain).scrollContentBackground(.hidden).listSectionIndexVisibility(.visible).tint(Color.tinta)
                 }
             }
@@ -167,10 +167,10 @@ private struct Estante: View {
             let lado = (g.size.width - margem * 2 - 28) / 3, filas = stride(from: 0, to: l.count, by: 3).map { Array(l[$0..<min(l.count, $0 + 3)]) }
             ScrollView { LazyVStack(spacing: 22) { ForEach(Array(filas.enumerated()), id: \.offset) { _, q in
                 VStack(spacing: 0) {
-                    HStack(alignment: .bottom, spacing: 14) { ForEach(q) { o in NavigationLink(value: Rota.album(o.k)) { FotoFlow(c: o.c, lado: lado).overlay { LinearGradient(colors: [.tinto.opacity(0.16), .clear], startPoint: .topLeading, endPoint: .center) }.shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2) }.buttonStyle(Toque(escala: 0.97)).accessibilityLabel(o.t).contextMenu { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "al:" + o.k) } preview: { Previa(c: o.c, t: o.t, s: o.a) } }; Spacer(minLength: 0) }.padding(.horizontal, margem)
+                    HStack(alignment: .bottom, spacing: 14) { ForEach(q) { o in NavigationLink(value: Rota.album(o.k)) { FotoFlow(c: o.c, lado: lado).overlay { LinearGradient(colors: [.tinto.opacity(0.16), .clear], startPoint: .topLeading, endPoint: .center) }.shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2) }.buttonStyle(Toque(escala: 0.97)).accessibilityLabel(o.t).contextMenu { MenuLista(l: Acervo.eu.m(o.l), nome: o.t, fixo: "al:" + o.k) } preview: { Previa(c: o.c, t: o.t, s: o.a) } } }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, margem)
                     // a tábua: o brilho de cima, a frente e a sombra
                     VStack(spacing: 0) { LinearGradient(colors: [.tinto.opacity(0.1), .tinto.opacity(0.3)], startPoint: .top, endPoint: .bottom).frame(height: 6); LinearGradient(colors: [Color(white: 0.8), Color(white: 0.62)], startPoint: .top, endPoint: .bottom).frame(height: 5); LinearGradient(colors: [.black.opacity(0.18), .clear], startPoint: .top, endPoint: .bottom).frame(height: 12) }
-                    HStack(alignment: .top, spacing: 14) { ForEach(q) { o in VStack(spacing: 1) { Text(o.t).font(.geist(12.5, 550)); Text(o.a).font(.geist(11.5)).foregroundStyle(Color.t2) }.lineLimit(1).frame(width: lado) }; Spacer(minLength: 0) }.padding(.horizontal, margem).padding(.top, -6)
+                    HStack(alignment: .top, spacing: 14) { ForEach(q) { o in VStack(spacing: 1) { Text(o.t).font(.geist(12.5, 550)); Text(o.a).font(.geist(11.5)).foregroundStyle(Color.t2) }.lineLimit(1).frame(width: lado) } }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, margem).padding(.top, -6)
                 }
             } }.padding(.top, 14).padding(.bottom, 24) }
         }
@@ -191,7 +191,7 @@ struct AjusteVisual: View {
     @State private var preto = Epoca.preto
     @State private var icone = UIApplication.shared.alternateIconName != nil
     var body: some View {
-        Form { Group {
+        Folha { Group {
             Section {
                 Picker(tr("Look", "Visual"), selection: $antigo) { Text("Overtone").tag(false); Text(tr("Classic", "Antigo")).tag(true) }.pickerStyle(.inline).labelsHidden()
             } header: { TituloGrupo(t: tr("Look", "Visual")) } footer: { Text(tr("Classic is how the iPhone's music app used to be. Turn the iPhone sideways for Cover Flow.", "O antigo é como o app de música do iPhone era. Vire o iPhone de lado pro Cover Flow.")).font(.geist(13)).foregroundStyle(Color.t2) }

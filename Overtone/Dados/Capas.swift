@@ -104,15 +104,15 @@ func melhorJa(_ c: String, _ l: [Int]) -> UIImage? { for q in l.reversed() { if 
 
 /// Uma capa quadrada. Enquanto não chega, fica o desenho da nota.
 struct Capa: View {
-    let c: String; var lado: CGFloat? = nil; var raio: CGFloat = 8; var grande = false
+    let c: String; var lado: CGFloat? = nil; var raio: CGFloat = 8; var grande = false; var letra = ""
     @State private var i: UIImage?
     @State private var de = ""
     var body: some View {
         let raio = Epoca.on && raio < 40 ? min(raio, 2) : raio, q = passos(lado ?? (grande ? 200 : 60)), v = (de == c ? i : nil) ?? melhorJa(c, q)
-        Color.white.opacity(0.07)
-            .overlay { if let v { Image(uiImage: v).resizable().interpolation(.high).scaledToFill() } else { Ic("music-notes-simple", max(14, (lado ?? 60) * 0.3)).foregroundStyle(Color.t3) } }
+        (Epoca.on ? Color.vaga : Color.white.opacity(0.07))
+            .overlay { if let v { Image(uiImage: v).resizable().interpolation(.high).scaledToFill() } else if !letra.isEmpty { Inicial(c: letra, lado: lado ?? 60) } else { Ic("music-notes-simple", max(14, (lado ?? 60) * 0.3)).foregroundStyle(Color.t3) } }
             .aspectRatio(1, contentMode: .fit).frame(width: lado, height: lado).clipShape(RoundedRectangle(cornerRadius: raio, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: raio, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: raio, style: .continuous).strokeBorder(Epoca.on ? Color.tinto.opacity(0.1) : .white.opacity(0.08), lineWidth: 0.5))
             .task(id: c) { for n in q { if let v = await Capas.eu.pega(c, n), !Task.isCancelled { i = v; de = c } } }
             .accessibilityHidden(true)
     }

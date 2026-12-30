@@ -107,11 +107,15 @@ struct PaginaMes: View {
         .task(id: q) { m = nil; foto = nil; erro = ""; do { let r = try await Self.conta(q); if Task.isCancelled { return }; m = r; if let x = r.l.first { foto = await Cartoes.mes(r, x) } } catch { if !Task.isCancelled { erro = Casa.motivo(error) } } }
     }
     @ViewBuilder private func cheio(_ m: Mes, _ x: Musica) -> some View {
+        if Epoca.on {
+            AltoAntigo { Capa(c: x.c, lado: 118, grande: true) } nomes: { NomeAntigo(t: m.nome); SubAntigo(t: horas(m.min * 60)); if let a = m.ar.first { SubAntigo(t: tr("Mostly with \(a.n)", "Quase sempre com \(a.n)")) } } botoes: { Trio(l: m.l, de: m.nome, tinta: .black) }
+        } else {
         HStack(alignment: .center, spacing: 18) {
             Capa(c: x.c, lado: 132, raio: 10, grande: true).sombra(0.35, 16, 8)
             VStack(alignment: .leading, spacing: 5) { Text(m.nome).font(.geist(29, 720)).lineLimit(1).minimumScaleFactor(0.7); Text(horas(m.min * 60)).font(.geist(17, 550)); if let a = m.ar.first { Text(tr("Mostly with \(a.n)", "Quase sempre com \(a.n)")).font(.geist(15)).foregroundStyle(Color.t2).lineLimit(2) } }.frame(maxWidth: .infinity, alignment: .leading)
         }.padding(.horizontal, margem).padding(.top, 20)
         Trio(l: m.l, de: m.nome, tinta: .black).frame(maxWidth: .infinity).padding(.top, 20)
+        }
         Cabeca(t: tr("Most played", "Mais ouvidas")).padding(.top, 26)
         VStack(spacing: 0) { ForEach(Array(m.l.prefix(10).enumerated()), id: \.element.id) { i, y in if i > 0 { Traco() }; Linha(x: y) { Tocador.eu.toca(m.l, i, de: m.nome) } } }.padding(.horizontal, margem).padding(.top, 6)
         if m.ar.count > 1 { Cabeca(t: tr("Who kept you company", "Quem te acompanhou")).padding(.top, 24).padding(.bottom, 12)

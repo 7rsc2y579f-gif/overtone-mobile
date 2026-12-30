@@ -8,7 +8,7 @@ struct Cara: View {
         let g = Amigos.eu, a = g.amigo(id)
         Group {
             if id == g.meuId { Rosto(lado: lado) }
-            else if let c = a?.cara, !c.isEmpty { Capa(c: "am:" + c, lado: lado, raio: lado / 2) }
+            else if let c = a?.cara, !c.isEmpty { Capa(c: "am:" + c, lado: lado, raio: lado / 2, letra: String((a?.nome ?? "").prefix(1))) }
             else { Inicial(c: String((a?.nome ?? (nome.isEmpty ? g.chama(id) : nome)).prefix(1)), lado: lado) }
         }.accessibilityHidden(true)
     }
@@ -153,11 +153,12 @@ struct PaginaConversa: View {
         VStack(spacing: 0) {
             if let r = re { HStack(spacing: 8) { Text(r.m?.t ?? r.t).lineLimit(1); Spacer(); Button { re = nil } label: { Ic("x", 13).frame(width: 32, height: 32) }.accessibilityLabel(tr("Cancel reply", "Cancelar a resposta")) }.font(.geist(13.5)).foregroundStyle(Color.t2).padding(.leading, 16).padding(.trailing, 6) }
             HStack(alignment: .bottom, spacing: 4) {
-                Button { escolhe = true } label: { Ic("music-notes-simple", 20).frame(width: 44, height: 44) }.accessibilityLabel(tr("Send a song", "Mandar uma música"))
-                TextField("", text: $t, axis: .vertical).lineLimit(1...5).font(.geist(16)).padding(.vertical, 11).accessibilityLabel(tr("Message", "Mensagem"))
-                Button(action: vai) { Ic("arrow-down", 18).rotationEffect(.degrees(180)).frame(width: 44, height: 44) }.disabled(limpo.isEmpty).opacity(limpo.isEmpty ? 0.35 : 1).accessibilityLabel(tr("Send", "Mandar"))
+                Button { escolhe = true } label: { Ic("music-notes-simple", Epoca.on ? 23 : 20).foregroundStyle(Epoca.on ? Color.rosa : .tinto).frame(width: 44, height: Epoca.on ? 40 : 44) }.accessibilityLabel(tr("Send a song", "Mandar uma música"))
+                TextField(Epoca.on ? tr("Message", "Mensagem") : "", text: $t, axis: .vertical).lineLimit(1...5).font(.geist(16)).padding(.vertical, Epoca.on ? 7 : 11).modifier(CampoFala()).accessibilityLabel(tr("Message", "Mensagem"))
+                if Epoca.on { Button(tr("Send", "Mandar"), action: vai).font(.geist(17, 600)).foregroundStyle(limpo.isEmpty ? Color.t3 : Color.rosa).disabled(limpo.isEmpty).padding(.horizontal, 8).frame(height: 40) } else {
+                Button(action: vai) { Ic("arrow-down", 18).rotationEffect(.degrees(180)).frame(width: 44, height: 44) }.disabled(limpo.isEmpty).opacity(limpo.isEmpty ? 0.35 : 1).accessibilityLabel(tr("Send", "Mandar")) }
             }
-        }.foregroundStyle(.tinto).placa(0.1, .cartao(22)).padding(.horizontal, 12).padding(.vertical, 8)
+        }.foregroundStyle(.tinto).modifier(CaixaFala())
     }
     private var limpo: String { t.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func vai() { if limpo.isEmpty { return }; Amigos.eu.fala(id, limpo, re: re?.id ?? ""); t = ""; re = nil }
@@ -166,6 +167,9 @@ struct PaginaConversa: View {
         if c.isDateInToday(d) { return tr("Today", "Hoje") }; if c.isDateInYesterday(d) { return tr("Yesterday", "Ontem") }; return d.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: Lingua.en ? "en" : "pt_BR")))
     }
 }
+/// A barra de escrever: um cartão, ou a faixa de ponta a ponta das mensagens de antes.
+private struct CaixaFala: ViewModifier { func body(content: Content) -> some View { if Epoca.on { content.padding(.horizontal, 6).padding(.vertical, 5).background(Epoca.claro ? Color(white: 0.97) : Color(white: 0.09)).overlay(alignment: .top) { Rectangle().fill(Color.risco).frame(height: 0.5) } } else { content.placa(0.1, .cartao(22)).padding(.horizontal, 12).padding(.vertical, 8) } } }
+private struct CampoFala: ViewModifier { func body(content: Content) -> some View { if Epoca.on { let f = RoundedRectangle(cornerRadius: 6); content.padding(.horizontal, 9).background(Epoca.claro ? Color(white: 1) : Color(white: 0.04), in: f).overlay(f.strokeBorder(Color.tinto.opacity(0.2), lineWidth: 0.5)).padding(.vertical, 2) } else { content } } }
 private struct Fala: View {
     let x: Msg, re: Msg?, perto: Bool, nome: String, responde: () -> Void
     var body: some View {
@@ -386,11 +390,14 @@ struct PaginaDele: View {
         let artista = k.hasPrefix("ar:"), p = k.dropFirst(3).split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init), t = artista ? String(k.dropFirst(3)) : p.last ?? "", n = Amigos.eu.chama(id), d = l.filter(\.deAmigo)
         ScrollView {
             if l.isEmpty { if erro.isEmpty { ProgressView().padding(.top, 180) } else { Vazio(ic: "users", t: erro).padding(.top, 90) } } else {
+                if Epoca.on { AltoAntigo { Capa(c: l[0].c, lado: 118, raio: artista ? 59 : 2, grande: true) } nomes: { NomeAntigo(t: t); SubAntigo(t: artista ? "" : p.first ?? ""); SubAntigo(t: quanto(l)) } botoes: { HStack(spacing: 12) { Largo(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: t) }; if d.isEmpty { Largo(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: t) } } else { Largo(ic: "download-simple", t: tr("Keep a copy", "Guardar cópia")) { Amigos.eu.pega(d, de: id) } } } } } else {
                 VStack(spacing: 16) {
                     Capa(c: l[0].c, lado: 210, raio: artista ? 105 : 12).sombra(0.35, 22, 12)
                     VStack(spacing: 4) { Text(t).font(.geist(23, 700)).multilineTextAlignment(.center); Text(artista ? quanto(l) : (p.first ?? "") + ", " + quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)).multilineTextAlignment(.center) }
                     HStack(spacing: 12) { Largo(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: t) }; if d.isEmpty { Largo(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: t) } } else { Largo(ic: "download-simple", t: tr("Keep a copy", "Guardar cópia")) { Amigos.eu.pega(d, de: id) } } }
-                }.padding(.horizontal, margem).padding(.top, 12); Faixas(l: l, de: t)
+                }.padding(.horizontal, margem).padding(.top, 12)
+                }
+                Faixas(l: l, de: t)
             }
         }.naCor(l.first?.c ?? "").navigationTitle(tr("From \(n)", "De \(n)")).navigationBarTitleDisplayMode(.inline)
         .task { if Amigos.eu.estantes[id] == nil { do { _ = try await Amigos.eu.estante(de: id) } catch { erro = Casa.motivo(error); return } }; let v = Amigos.eu.estantes[id] ?? []; l = artista ? v.filter { $0.p == t || $0.a == t } : v.filter { $0.al == t && $0.a == p.first }; if l.isEmpty { erro = tr("Nothing here", "Nada por aqui") } }

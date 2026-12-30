@@ -46,9 +46,11 @@ struct Rosto: View {
         Group {
             if let f = p.foto { Image(uiImage: f).resizable().interpolation(.high).scaledToFill() }
             else if let c = p.nome.first { Inicial(c: String(c), lado: lado) }
-            else { Ic("user", lado * 0.56).frame(width: lado, height: lado).background(.white.opacity(0.16)) }
+            else { Ic("user", lado * 0.56).frame(width: lado, height: lado).foregroundStyle(Color(white: 1)).background(Epoca.on ? Inicial.fundo : AnyShapeStyle(Color.white.opacity(0.16))) }
         }.frame(width: lado, height: lado).clipShape(.circle).overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
     }
 }
 /// Um círculo com a letra de alguém.
-struct Inicial: View { let c: String, lado: CGFloat; var body: some View { Text(c.uppercased()).font(.system(size: lado * 0.44, weight: .semibold)).foregroundStyle(.white).frame(width: lado, height: lado).background(.white.opacity(0.18), in: .circle) } }
+struct Inicial: View { let c: String, lado: CGFloat
+    static var fundo: AnyShapeStyle { Epoca.on ? AnyShapeStyle(LinearGradient(colors: [Color(red: 0.66, green: 0.69, blue: 0.74), Color(red: 0.52, green: 0.54, blue: 0.58)], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.white.opacity(0.18)) }
+    var body: some View { Text(c.uppercased()).font(.system(size: lado * 0.44, weight: .semibold)).foregroundStyle(Color(white: 1)).frame(width: lado, height: lado).background(Self.fundo, in: .circle) } }

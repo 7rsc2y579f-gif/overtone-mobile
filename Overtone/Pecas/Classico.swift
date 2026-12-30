@@ -9,6 +9,8 @@ extension Color {
     static var mesa: Color { Epoca.claro ? Color(red: 0.937, green: 0.937, blue: 0.957) : Color(white: 0) }
     /// Um aviso que precisa ser lido, no claro e no escuro.
     static var alerta: Color { Epoca.claro ? Color(red: 0.78, green: 0.25, blue: 0.08) : Color(red: 1, green: 0.79, blue: 0.66) }
+    /// O quadradinho de uma capa que ainda não chegou.
+    static var vaga: Color { Epoca.claro ? Color(red: 0.91, green: 0.91, blue: 0.93) : Color(white: 0.16) }
     static var linhaLista: Color { !Epoca.on ? .tinto.opacity(0.09) : Epoca.claro ? Color(white: 1) : Color(white: 0.11) }
 }
 
@@ -67,6 +69,9 @@ struct IconeAjuste: View {
     static let cores: [String: String] = ["device-mobile": "#8e8e93", "speaker-high": "#ff2d55", "vinyl-record": "#ff9500", "book-open": "#ff9500", "users": "#4cd964", "headphones": "#5856d6", "moon-stars": "#5856d6", "cloud-arrow-down": "#34aadc", "plugs-connected": "#007aff", "gear-six": "#8e8e93"]
     var body: some View { let c = Color(hex: Self.cores[ic] ?? "#8e8e93"); Ic(ic, 19).foregroundStyle(Color(white: 1)).frame(width: 29, height: 29).background(c, in: RoundedRectangle(cornerRadius: 6.5, style: .continuous)) }
 }
+
+/// Uma página de ajustes: lista em grupos no antigo, formulário no visual de sempre.
+struct Folha<C: View>: View { @ViewBuilder let c: () -> C; var body: some View { if Epoca.on { List { c() } } else { Form { c() } } } }
 
 extension View {
     /// As páginas em lista. No antigo: de ponta a ponta, em grupos, sobre cinza-claro ou preto.

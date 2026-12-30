@@ -176,7 +176,7 @@ struct Duotom: View {
     let c, t: String, cor: [String]; var alto: CGFloat = 104; var letra: CGFloat = 16
     var body: some View {
         let a = Color(hex: cor.first ?? "#8a8f98"), b = Color(hex: cor.last ?? "#30343b")
-        Color.black.frame(height: alto).overlay { CapaCheia(c: c).grayscale(1).contrast(1.25) }.overlay(b.blendMode(.screen)).overlay(a.blendMode(.multiply)).compositingGroup()
+        Color.black.frame(height: alto).overlay { CapaCheia(c: c).grayscale(1).contrast(1.25) }.overlay { Rectangle().fill(b).blendMode(.screen) }.overlay { Rectangle().fill(a).blendMode(.multiply) }.compositingGroup()
             .overlay(alignment: .bottomLeading) { Text(t).font(.geist(letra, 650)).foregroundStyle(.white).lineLimit(2).shadow(color: .black.opacity(0.45), radius: 5, y: 1).padding(12) }
             .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous)).contentShape(Rectangle())
     }

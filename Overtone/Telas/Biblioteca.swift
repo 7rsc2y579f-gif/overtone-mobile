@@ -188,7 +188,7 @@ struct Mosaico: View {
     let l: [Musica], lado: CGFloat
     var body: some View {
         let c = l.reduce(into: [String]()) { r, x in if r.count < 4, !x.c.isEmpty, !r.contains(x.c) { r.append(x.c) } }
-        if c.count < 4 { Capa(c: c.first ?? "", lado: lado, raio: lado > 100 ? 12 : 8) } else { VStack(spacing: 0) { HStack(spacing: 0) { Capa(c: c[0], lado: lado / 2, raio: 0); Capa(c: c[1], lado: lado / 2, raio: 0) }; HStack(spacing: 0) { Capa(c: c[2], lado: lado / 2, raio: 0); Capa(c: c[3], lado: lado / 2, raio: 0) } }.clipShape(RoundedRectangle(cornerRadius: lado > 100 ? 12 : 8, style: .continuous)) }
+        if c.count < 4 { Capa(c: c.first ?? "", lado: lado, raio: Epoca.on ? 2 : lado > 100 ? 12 : 8) } else { VStack(spacing: 0) { HStack(spacing: 0) { Capa(c: c[0], lado: lado / 2, raio: 0); Capa(c: c[1], lado: lado / 2, raio: 0) }; HStack(spacing: 0) { Capa(c: c[2], lado: lado / 2, raio: 0); Capa(c: c[3], lado: lado / 2, raio: 0) } }.clipShape(RoundedRectangle(cornerRadius: lado > 100 ? 12 : 8, style: .continuous)) }
     }
 }
 struct Baixadas: View {

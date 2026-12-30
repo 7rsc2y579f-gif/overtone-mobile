@@ -256,7 +256,7 @@ struct TocaLivro: View {
                         Capsule().fill(.tinto.opacity(0.5)).frame(width: 40, height: 5).padding(.top, 6).padding(.bottom, 14).frame(maxWidth: .infinity).contentShape(Rectangle()).onTapGesture { Caminho.eu.aberto = false }.accessibilityLabel(tr("Close", "Fechar")).accessibilityAddTraits(.isButton) }
                         if texto { nome(m, false); TextoAndando(m: m) } else {
                             GeometryReader { q in let w = min(q.size.width * 0.74, (q.size.height - 24) / 1.5); CapaLivro(m, max(60, w), raio: Epoca.on ? 2 : 12).sombra(0.4, 26, 14).frame(maxWidth: .infinity, maxHeight: .infinity) }
-                            if !m.pronto { Text(e.espera ? tr("Recording this part", "Gravando esse trecho") : m.trecho).font(.geist(16)).foregroundStyle(.tinto.opacity(0.72)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()).onTapGesture { texto = true }.padding(.bottom, 12) }
+                            if !m.pronto { Text(e.espera ? tr("Recording this part", "Gravando esse trecho") : m.trecho).font(.geist(Epoca.on ? 14.5 : 16)).foregroundStyle(.tinto.opacity(0.72)).lineLimit(2, reservesSpace: true).multilineTextAlignment(Epoca.on ? .center : .leading).frame(maxWidth: .infinity, alignment: Epoca.on ? .center : .leading).contentShape(Rectangle()).onTapGesture { texto = true }.padding(.bottom, 12) }
                             nome(m, true)
                         }
                         if !e.aviso.isEmpty { HStack { Text(e.aviso).lineLimit(2); Spacer(); Button(tr("Try now", "Tentar já")) { e.tentaJa() }.fontWeight(.semibold) }.font(.geist(13.5)).foregroundStyle(Color.alerta).padding(.top, 8) }
@@ -273,10 +273,10 @@ struct TocaLivro: View {
                 solta: { f in if let (d, v) = f, d.y > 110 || (d.y > 20 && v.y > 700) { Caminho.eu.aberto = false; return }; withAnimation(.spring(duration: 0.38)) { baixa = 0 } })
     }
     private func nome(_ m: LivroMeu, _ grande: Bool) -> some View {
-        HStack(spacing: 14) {
-            if !grande { CapaLivro(m, 44, raio: 5) }
-            Button { Caminho.eu.aba = .biblioteca; Caminho.eu.vai(.livro(m.id)) } label: { VStack(alignment: .leading, spacing: 2) { Text(m.nomeCap).font(.geist(grande ? 22 : 18, 650)); Text(Epoca.on && !m.a.isEmpty ? m.a : m.t).font(.geist(grande ? 16.5 : 15)).foregroundStyle(Epoca.on ? Color.rosa : .tinto.opacity(0.66)) }.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(.plain)
-            let on = m.marcas.contains { $0.fr == m.fr }; BotaoIc(ic: "push-pin", nome: tr("Bookmark this sentence", "Marcar essa frase"), tam: 24) { Livros.eu.marca() }.opacity(on ? 1 : 0.7)
+        HStack(spacing: Epoca.on && grande ? 0 : 14) {
+            if !grande { CapaLivro(m, 44, raio: Epoca.on ? 2 : 5) } else if Epoca.on { Color.clear.frame(width: 44, height: 1) }
+            Button { Caminho.eu.aba = .biblioteca; Caminho.eu.vai(.livro(m.id)) } label: { VStack(alignment: Epoca.on && grande ? .center : .leading, spacing: 2) { Text(m.nomeCap).font(.geist(Epoca.on ? (grande ? 18 : 16) : grande ? 22 : 18, Epoca.on ? 550 : 650)); Text(Epoca.on && !m.a.isEmpty ? m.a : m.t).font(.geist(Epoca.on ? 14 : grande ? 16.5 : 15)).foregroundStyle(.tinto.opacity(0.66)) }.lineLimit(1).frame(maxWidth: .infinity, alignment: Epoca.on && grande ? .center : .leading).contentShape(Rectangle()) }.buttonStyle(.plain)
+            let on = m.marcas.contains { $0.fr == m.fr }; BotaoIc(ic: "push-pin", nome: tr("Bookmark this sentence", "Marcar essa frase"), tam: 24) { Livros.eu.marca() }.foregroundStyle(Epoca.on ? Color.rosa : .tinto).opacity(Epoca.on ? (on ? 1 : 0.55) : on ? 1 : 0.7)
         }
     }
     private var botoes: some View {
@@ -290,14 +290,19 @@ struct TocaLivro: View {
     private func pe(_ m: LivroMeu) -> some View {
         HStack {
             if !m.pronto { icone("quotes", tr("Text", "Texto"), texto) { texto.toggle() }; Spacer() }
-            Menu { ForEach(Narra.vels, id: \.self) { v in Button { Livros.eu.velocidade(v) } label: { if m.vel == v { Label(Self.vel(v), image: "check") } else { Text(Self.vel(v)) } } } } label: { Text(Self.vel(m.vel)).font(.geist(16, 600)).monospacedDigit().frame(minWidth: 48, minHeight: 42).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(.tinto.opacity(0.8)).accessibilityLabel(tr("Speed", "Velocidade")); Spacer()
+            Menu { ForEach(Narra.vels, id: \.self) { v in Button { Livros.eu.velocidade(v) } label: { if m.vel == v { Label(Self.vel(v), image: "check") } else { Text(Self.vel(v)) } } } } label: { Text(Self.vel(m.vel)).font(.geist(16, 600)).monospacedDigit().frame(minWidth: 48, minHeight: 42).contentShape(Rectangle()) }.buttonStyle(.plain).foregroundStyle(Epoca.on ? Color.rosa : .tinto.opacity(0.8)).accessibilityLabel(tr("Speed", "Velocidade")); Spacer()
             if !m.pronto { icone("sliders-horizontal", tr("Scene sounds", "Sons da cena"), false) { elementos = true }; Spacer() }
-            Menu { MenuSono() } label: { Ic("moon", 24).foregroundStyle(Sono.eu.ligado ? Color.sobre.opacity(0.75) : Color.tinta.opacity(0.75)).frame(width: 42, height: 42).placa(Sono.eu.ligado ? 0.82 : 0, .redondo) }.buttonStyle(.plain).accessibilityLabel(tr("Sleep timer", "Parar sozinho")); Spacer()
+            Menu { MenuSono() } label: { Self.sinal("moon", Sono.eu.ligado) }.buttonStyle(.plain).accessibilityLabel(tr("Sleep timer", "Parar sozinho")); Spacer()
             icone("list-bullets", tr("Chapters", "Capítulos"), false) { caps = true }
         }.padding(.horizontal, -9).padding(.top, 8)
     }
+    /// O desenho de um botão do pé: no antigo, um quadradinho cor-de-rosa quando está ligado.
+    @ViewBuilder static func sinal(_ i: String, _ on: Bool) -> some View {
+        if Epoca.on { Ic(i, 21).foregroundStyle(on ? Color(white: 1) : Color.rosa).frame(width: 38, height: 30).background(on ? Color.rosa : .clear, in: RoundedRectangle(cornerRadius: 5)).frame(width: 42, height: 42).contentShape(Rectangle()) }
+        else { Ic(i, 24).foregroundStyle(on ? Color.sobre.opacity(0.75) : Color.tinta.opacity(0.75)).frame(width: 42, height: 42).placa(on ? 0.82 : 0, .redondo) }
+    }
     static func vel(_ v: Int) -> String { (Double(v) / 100).formatted(.number.precision(.fractionLength(0...2))) + "×" }
-    private func icone(_ i: String, _ n: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 24).foregroundStyle(on ? Color.sobre.opacity(0.75) : Color.tinta.opacity(0.75)).frame(width: 42, height: 42).placa(on ? 0.82 : 0, .redondo) }.buttonStyle(Toque()).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : []) }
+    private func icone(_ i: String, _ n: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Self.sinal(i, on) }.buttonStyle(Toque()).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : []) }
 }
 /// Voltar 15, avançar 30.
 private struct Salto: View {

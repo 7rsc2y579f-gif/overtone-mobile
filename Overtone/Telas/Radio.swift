@@ -45,7 +45,7 @@ struct Radio: View {
         let s = Sintonia.eu, a = Acervo.eu, p = s.pontos.indices.contains(s.n) ? s.pontos[s.n] : nil
         VStack(spacing: 0) {
             Titulo(t: tr("Radio", "Rádio"))
-            Duas(a: tr("From your library", "Do seu acervo"), b: tr("Discover", "Descobertas"), segunda: Binding(get: { s.fora }, set: { s.fora = $0 })).padding(.horizontal, margem).padding(.top, 8)
+            Duas(a: tr("From your library", "Do seu acervo"), b: tr("Discover", "Descobertas"), segunda: Binding(get: { s.fora }, set: { s.fora = $0 })).padding(.horizontal, margem).padding(.top, 8).padding(.bottom, Epoca.on ? 10 : 0)
             if s.fora { Descobertas() } else if a.musicas.isEmpty { Espera(); Spacer() } else if Epoca.on { RadioAntiga() } else if let p { dial(s, p) } else { Spacer() }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).naCor(s.fora ? s.novas.first?.capa ?? p?.x.c ?? "" : p?.x.c ?? "").task(id: a.musicas.count) { s.monta() }.toolbar(.hidden, for: .navigationBar)
     }

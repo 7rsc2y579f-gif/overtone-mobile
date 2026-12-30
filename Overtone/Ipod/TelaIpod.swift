@@ -11,7 +11,7 @@ struct TelaIpod: View {
                 if W > H { FlowDeitado(l: e.albuns, foco: Binding(get: { e.foco }, set: { e.foco = $0; e.mexeu() })).onAppear { e.preparaFlow() } } else { empe(W, H) }
                 if e.apagado { Color.black.contentShape(Rectangle()).onTapGesture { e.acende() }.accessibilityLabel(tr("Wake the screen", "Acender a tela")).accessibilityAddTraits(.isButton) }
             }.frame(width: W, height: H)
-        }.ignoresSafeArea().persistentSystemOverlays(e.apagado ? .hidden : .automatic).statusBarHidden(e.apagado || e.cheio)
+        }.ignoresSafeArea().persistentSystemOverlays(e.apagado ? .hidden : .automatic).statusBarHidden()
         .preferredColorScheme(e.claroFora ? .light : .dark)
         .task { await Acervo.eu.abre(); if Casa.demo { Demo.abre() } else { Tocador.eu.lembra(); Prontas.eu.roda() }; e.abre() }.onAppear { Gira.deixa(true); e.abre() }
         .onChange(of: Acervo.eu.musicas.count) { e.atualiza() }.onChange(of: Tocador.eu.atual == nil) { e.atualiza() }.onChange(of: Rede.eu.temRede) { e.atualiza() }
@@ -101,7 +101,7 @@ private struct Alto1: View {
 private struct Linhas: View {
     let u: CGFloat, p: Ipod.Pag, larga: CGFloat, tudo: CGSize
     var body: some View {
-        let e = Ipod.eu, alta = p.itens.first.map { $0.c != nil || !$0.s.isEmpty } ?? false, h = (alta ? 44 : 36) * u, area = tudo.height - 30 * u, c = max(1, e.cabem), q = p.itens.count
+        let e = Ipod.eu, alta = p.itens.first.map { $0.c != nil || !$0.s.isEmpty } ?? false, area = tudo.height - 30 * u, c = max(1, e.cabem), h = area / CGFloat(c), q = p.itens.count
         HStack(spacing: 0) {
             HStack(spacing: 0) {
                 VStack(spacing: 0) {
@@ -109,7 +109,7 @@ private struct Linhas: View {
                     else { ForEach(p.topo..<min(q, p.topo + c), id: \.self) { i in linha(p.itens[i], i == p.sel, alta).frame(height: h) }; Spacer(minLength: 0) }
                 }
                 if q > c { ZStack(alignment: .top) { Color(hex: "#e4e6e9"); let t = max(18 * u, area * CGFloat(c) / CGFloat(q)); Capsule().fill(LinearGradient(colors: [Color(hex: "#7cc0f0"), Color(hex: "#2f86d8")], startPoint: .leading, endPoint: .trailing)).padding(.horizontal, 1).frame(height: t).offset(y: (area - t) * CGFloat(p.topo) / CGFloat(max(1, q - c))) }.frame(width: 9 * u).overlay(alignment: .leading) { Rectangle().fill(Color(hex: "#bfc2c7")).frame(width: 0.7) } }
-            }.frame(width: larga, height: area).background(.white).padding(.top, 30 * u).background(.white).shadow(color: .black.opacity(larga < tudo.width ? 0.4 : 0), radius: 4).zIndex(1)
+            }.frame(width: larga, height: area).background(.white).padding(.top, 30 * u).background(.white).compositingGroup().shadow(color: .black.opacity(larga < tudo.width ? 0.4 : 0), radius: 4).zIndex(1)
             if larga < tudo.width { Passeia(lado: tudo.height * 1.3).frame(width: tudo.width - larga, height: tudo.height).clipped() }
         }
     }

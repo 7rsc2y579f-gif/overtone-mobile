@@ -36,7 +36,7 @@ import SwiftUI
 
     var pag: Pag { pilha.last ?? Pag(tipo: .lista(meio: true), t: "Overtone") }
     /// Quantas linhas cabem na tela do iPod.
-    var cabem: Int { (cheio ? 286 : 246) / (alta ? 44 : 36) }
+    var cabem: Int { (cheio ? 286 : 246) / (alta ? 44 : 35) }
     /// Linhas com capa são mais altas.
     var alta: Bool { pag.itens.first.map { $0.c != nil || !$0.s.isEmpty } ?? false }
 
@@ -125,8 +125,12 @@ import SwiftUI
             Item(t: tr("Most Played", "Mais tocadas")) { self.vai(self.musicas(tr("Most Played", "Mais tocadas")) { let v = Acervo.eu.vezes; return Array(Acervo.eu.musicas.filter { (v[$0.id] ?? 0) > 0 }.sorted { (v[$0.id] ?? 0) > (v[$1.id] ?? 0) }.prefix(100)) }) },
         ] }
     }
+    /// Segurar o botão do meio numa playlist já toca ela misturada.
+    private func embaralha(_ t: String, _ l: [Musica]) { let q = aqui(l); if q.isEmpty { return }; Tocador.eu.mistura(q, de: t); agora() }
     private func musicas(_ t: String, _ l: @escaping () -> [Musica]) -> Pag {
-        lista(t) { [self] in let q = self.aqui(l()); return q.enumerated().map { i, x in Item(t: x.t, s: x.a, seta: false, segura: { Tocador.eu.seguida([x]) }) { Tocador.eu.toca(q, i, de: t); self.agora() } } }
+        lista(t) { [self] in
+            let q = self.aqui(l()), m = q.count < 2 ? [] : [Item(t: tr("Shuffle", "Aleatório"), s: tr("\(q.count) songs", "\(q.count) músicas"), seta: false) { Tocador.eu.mistura(q, de: t); self.agora() }]
+            return m + q.enumerated().map { i, x in Item(t: x.t, s: x.a, seta: false, segura: { Tocador.eu.seguida([x]) }) { Tocador.eu.toca(q, i, de: t); self.agora() } } }
     }
     private func discos(_ t: String, _ l: @escaping () -> [Album]) -> Pag {
         lista(t) { [self] in l().filter { !self.aqui(Acervo.eu.m($0.l)).isEmpty }.map { o in Item(t: o.t, s: o.a, c: o.c) { self.vai(self.musicas(o.t) { Acervo.eu.m(o.l) }) } } }
@@ -135,7 +139,7 @@ import SwiftUI
         lista("Playlists") { [self] in
             let a = Acervo.eu; var l: [Item] = []
             if !a.ordemFav.isEmpty { l.append(Item(t: tr("Favorite songs", "Favoritas")) { self.vai(self.musicas(tr("Favorite songs", "Favoritas")) { Acervo.eu.m(Acervo.eu.ordemFav.reversed()) }) }) }
-            return l + a.playlists.map { p in Item(t: p.n) { self.vai(self.musicas(p.n) { Acervo.eu.m(p.l) }) } } + a.mixes.map { m in Item(t: m.t) { self.vai(self.musicas(m.t) { Acervo.eu.m(m.l) }) } }
+            return l + a.playlists.map { p in Item(t: p.n, segura: { self.embaralha(p.n, Acervo.eu.m(p.l)) }) { self.vai(self.musicas(p.n) { Acervo.eu.m(p.l) }) } } + a.mixes.map { m in Item(t: m.t, segura: { self.embaralha(m.t, Acervo.eu.m(m.l)) }) { self.vai(self.musicas(m.t) { Acervo.eu.m(m.l) }) } }
         }
     }
     private func artistas() -> Pag {
@@ -180,6 +184,6 @@ import SwiftUI
     /// Abre numa página, pra fotografar.
     func finge(_ q: String) {
         corpo = q == "ipodpreto" ? 1 : q == "ipodverm" ? 2 : 0; cheio = q == "ipodcheio" || q == "ipodverm"; ligado = true; trava = q == "ipodtoca"; pilha = [raiz()]
-        switch q { case "ipodtoca", "ipodpreto", "ipodcheio": agora(); case "ipodflow", "ipodverm": abreFlow(); case "ipodmusicas": vai(musica()); vai(musicas(tr("Songs", "Músicas")) { Acervo.eu.musicas.sorted { self.antes($0.t, $1.t) } }); pilha[pilha.count - 1].sel = 9; ajeita(); case "ipodajustes": vai(ajustes()); case "ipodalbuns": vai(discos(tr("Albums", "Álbuns")) { Acervo.eu.albuns }); default: break }
+        switch q { case "ipodtoca", "ipodpreto", "ipodcheio": agora(); case "ipodflow", "ipodverm": abreFlow(); case "ipodmusicas": vai(musica()); vai(musicas(tr("Songs", "Músicas")) { Acervo.eu.musicas.sorted { self.antes($0.t, $1.t) } }); pilha[pilha.count - 1].sel = 9; ajeita(); case "ipodajustes": vai(ajustes()); case "ipodlista": vai(playlists()); if let p = Acervo.eu.playlists.first { vai(musicas(p.n) { Acervo.eu.m(p.l) }) }; case "ipodalbuns": vai(discos(tr("Albums", "Álbuns")) { Acervo.eu.albuns }); default: break }
     }
 }
