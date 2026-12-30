@@ -44,7 +44,7 @@ struct PaginaAmigo: View {
                 Button { manda = true } label: { rotulo(tr("Send a playlist", "Mandar uma playlist"), "export") }
                 Button { nova = true } label: { rotulo(tr("New playlist together", "Playlist nova juntos"), "playlist") }
                 Button(role: .destructive) { desfaz = true } label: { rotulo(tr("End friendship", "Desfazer a amizade"), "user") }
-            } label: { Ic("dots-three", 22) }.tint(.white).accessibilityLabel(tr("More", "Mais")) } }
+            } label: { Ic("dots-three", 22) }.tint(Color.tinta).accessibilityLabel(tr("More", "Mais")) } }
             .sheet(isPresented: $manda) { MandaPlaylist(a: a) }.sheet(isPresented: $nova) { NovaLista(com: [id]) }
             .confirmationDialog(tr("End your friendship with \(a.nome)?", "Desfazer a amizade com \(a.nome)?"), isPresented: $desfaz, titleVisibility: .visible) { Button(tr("End friendship", "Desfazer a amizade"), role: .destructive) { _ = Caminho.eu.pilhas[Caminho.eu.aba]?.popLast(); g.desfaz(id) } } message: { Text(tr("The playlists you sent each other disappear from both devices.", "As playlists que um mandou pro outro somem dos dois aparelhos.")) }
             .task(id: a.gostaAr.count + (a.vivo ? 1000 : 0)) { dois = Self.mistura(a) }
@@ -113,7 +113,7 @@ struct NovaLista: View {
             Text(tr("New playlist together", "Playlist nova juntos")).font(.geist(22, 700))
             TextField(tr("Name", "Nome"), text: $nome).submitLabel(.done).padding(.horizontal, 14).frame(height: 50).background(Color.chapa, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             ScrollView { VStack(spacing: 0) { ForEach(g.l) { a in let on = com.contains(a.id)
-                Button { if on { com.remove(a.id) } else { com.insert(a.id) } } label: { HStack(spacing: 12) { Cara(id: a.id, lado: 40); Text(a.nome).font(.geist(16.5, 550)); Spacer(); Ic(on ? "check-circle" : "plus-circle", 22).foregroundStyle(on ? .white : Color.t3) }.frame(height: 56).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+                Button { if on { com.remove(a.id) } else { com.insert(a.id) } } label: { HStack(spacing: 12) { Cara(id: a.id, lado: 40); Text(a.nome).font(.geist(16.5, 550)); Spacer(); Ic(on ? "check-circle" : "plus-circle", 22).foregroundStyle(on ? .tinto : Color.t3) }.frame(height: 56).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
             } } }
             Largo(ic: "", t: tr("Create", "Criar"), cheio: true, alto: 50, faz: cria).disabled(vazio || indo).opacity(vazio ? 0.5 : 1)
         }.padding(24).padding(.top, 8).presentationDetents([.medium, .large]).presentationDragIndicator(.visible).modifier(FolhaNaCor())
@@ -155,7 +155,7 @@ struct PaginaConversa: View {
                 TextField("", text: $t, axis: .vertical).lineLimit(1...5).font(.geist(16)).padding(.vertical, 11).accessibilityLabel(tr("Message", "Mensagem"))
                 Button(action: vai) { Ic("arrow-down", 18).rotationEffect(.degrees(180)).frame(width: 44, height: 44) }.disabled(limpo.isEmpty).opacity(limpo.isEmpty ? 0.35 : 1).accessibilityLabel(tr("Send", "Mandar"))
             }
-        }.foregroundStyle(.white).background(Color.chapa, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 12).padding(.vertical, 8)
+        }.foregroundStyle(.tinto).background(Color.chapa, in: RoundedRectangle(cornerRadius: 22, style: .continuous)).padding(.horizontal, 12).padding(.vertical, 8)
     }
     private var limpo: String { t.trimmingCharacters(in: .whitespacesAndNewlines) }
     private func vai() { if limpo.isEmpty { return }; Amigos.eu.fala(id, limpo, re: re?.id ?? ""); t = ""; re = nil }
@@ -220,7 +220,7 @@ struct PaginaListaJunto: View {
         let g = Amigos.eu, l = x.l.map(\.m)
         return VStack(spacing: 16) {
             Group { if x.foto.isEmpty { Mosaico(l: l, lado: 210) } else { Capa(c: "am:" + x.foto, lado: 210, raio: 12) } }.shadow(color: .black.opacity(0.35), radius: 22, y: 12)
-            VStack(spacing: 7) { Text(x.n).font(.geist(24, 700)).tracking(-0.4).multilineTextAlignment(.center); Button { gente = true } label: { HStack(spacing: 8) { Caras(ids: x.gente.map(\.id), lado: 26, max: 5); if !l.isEmpty { Text(quanto(l)).font(.geist(14.5)).foregroundStyle(.white.opacity(0.75)) } }.contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("People in this playlist", "Quem está na playlist")) }
+            VStack(spacing: 7) { Text(x.n).font(.geist(24, 700)).tracking(-0.4).multilineTextAlignment(.center); Button { gente = true } label: { HStack(spacing: 8) { Caras(ids: x.gente.map(\.id), lado: 26, max: 5); if !l.isEmpty { Text(quanto(l)).font(.geist(14.5)).foregroundStyle(.tinto.opacity(0.75)) } }.contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("People in this playlist", "Quem está na playlist")) }
             HStack(spacing: 12) {
                 Largo(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: x.n) }.disabled(l.isEmpty).opacity(l.isEmpty ? 0.5 : 1)
                 if !l.isEmpty { Largo(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.toca(g.justa(x.l), de: x.n) } } else { Largo(ic: "plus", t: tr("Add songs", "Pôr músicas")) { proTema = false; escolhe = true } }
@@ -262,7 +262,7 @@ struct PaginaListaJunto: View {
             }
             let velhos = x.temas.filter { $0.id != x.tema }; if !velhos.isEmpty { Menu { ForEach(velhos) { t in Button(t.n) { Tocador.eu.toca(x.l.filter { $0.tema == t.id }.map(\.m), de: t.n) } } } label: { rotulo(tr("Past themes", "Temas passados"), "clock-counter-clockwise") } }
             Button(role: .destructive) { sai = true } label: { rotulo(tr("Leave playlist", "Sair da playlist"), "x") }
-        } label: { Ic("dots-three", 22) }.tint(.white).accessibilityLabel(tr("More", "Mais"))
+        } label: { Ic("dots-three", 22) }.tint(Color.tinta).accessibilityLabel(tr("More", "Mais"))
     }
 }
 /// Uma música do grupo: a capa com o rosto de quem pôs, quem já ouviu, e os comentários embaixo.
@@ -280,7 +280,7 @@ private struct LinhaGrupo: View {
                 Menu { acoes } label: { Ic("dots-three", 22).foregroundStyle(Color.t2).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) }.accessibilityLabel(tr("More", "Mais"))
             }
             if o.votos > 0 { HStack(spacing: 10) { Text(tr("Remove? \(o.votos) of \(o.precisa)", "Tirar? \(o.votos) de \(o.precisa)")).font(.geist(13.5)).foregroundStyle(Color.t2); if o.quem != g.meuId { Button(o.votei ? tr("Undo my vote", "Desfazer meu voto") : tr("Vote to remove", "Votar pra tirar")) { g.tira(o.id, de: x.id) }.font(.geist(13.5, 600)).buttonStyle(Toque()) } }.padding(.leading, 62) }
-            ForEach(dito.suffix(3)) { c in HStack(alignment: .top, spacing: 8) { Cara(id: c.quem, lado: 18); Text(c.t).font(.geist(14)).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }.padding(.leading, 62).contextMenu { if c.quem == g.meuId { Button(role: .destructive) { g.descomenta(x, c.id) } label: { rotulo(tr("Delete comment", "Apagar comentário"), "trash") } } } }
+            ForEach(dito.suffix(3)) { c in HStack(alignment: .top, spacing: 8) { Cara(id: c.quem, lado: 18); Text(c.t).font(.geist(14)).foregroundStyle(.tinto.opacity(0.85)).fixedSize(horizontal: false, vertical: true) }.padding(.leading, 62).contextMenu { if c.quem == g.meuId { Button(role: .destructive) { g.descomenta(x, c.id) } label: { rotulo(tr("Delete comment", "Apagar comentário"), "trash") } } } }
         }.padding(.vertical, 7)
     }
     @ViewBuilder private var acoes: some View {
@@ -329,7 +329,7 @@ struct PaginaEstante: View {
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Menu {
             Picker(tr("Sort", "Ordem"), selection: $ordem) { Text(tr("Matches my taste", "Combina comigo")).tag(0); Text(tr("Name", "Nome")).tag(1); Text(tr("Recently added", "Chegaram há pouco")).tag(2) }
             if generos.count > 1 { Picker(selection: $genero) { Text(tr("Every genre", "Todos os gêneros")).tag(""); ForEach(generos, id: \.self) { Text($0).tag($0) } } label: { rotulo(genero.isEmpty ? tr("Genre", "Gênero") : genero, "squares-four") }.pickerStyle(.menu) }
-        } label: { Ic("sliders-horizontal", 20) }.tint(.white).accessibilityLabel(tr("Sort and filter", "Ordenar e filtrar")) } }
+        } label: { Ic("sliders-horizontal", 20) }.tint(Color.tinta).accessibilityLabel(tr("Sort and filter", "Ordenar e filtrar")) } }
         .task { if let x = Amigos.eu.estantes[id] { l = x }; if Casa.demo { return }; do { l = try await Amigos.eu.estante(de: id) } catch { if l == nil { erro = Casa.motivo(error) } } }
         .task(id: "\(l?.count ?? -1)|\(q)|\(ordem)|\(falta)|\(genero)") { if !q.isEmpty { try? await Task.sleep(for: .milliseconds(140)); if Task.isCancelled { return } }; arruma() }
     }
@@ -384,7 +384,7 @@ struct PaginaDele: View {
             if l.isEmpty { if erro.isEmpty { ProgressView().padding(.top, 180) } else { Vazio(ic: "users", t: erro).padding(.top, 90) } } else {
                 VStack(spacing: 16) {
                     Capa(c: l[0].c, lado: 210, raio: artista ? 105 : 12).shadow(color: .black.opacity(0.35), radius: 22, y: 12)
-                    VStack(spacing: 4) { Text(t).font(.geist(23, 700)).multilineTextAlignment(.center); Text(artista ? quanto(l) : (p.first ?? "") + ", " + quanto(l)).font(.geist(15)).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center) }
+                    VStack(spacing: 4) { Text(t).font(.geist(23, 700)).multilineTextAlignment(.center); Text(artista ? quanto(l) : (p.first ?? "") + ", " + quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)).multilineTextAlignment(.center) }
                     HStack(spacing: 12) { Largo(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: t) }; if d.isEmpty { Largo(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: t) } } else { Largo(ic: "download-simple", t: tr("Keep a copy", "Guardar cópia")) { Amigos.eu.pega(d, de: id) } } }
                 }.padding(.horizontal, margem).padding(.top, 12); Faixas(l: l, de: t)
             }

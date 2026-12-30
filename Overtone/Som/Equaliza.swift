@@ -96,7 +96,7 @@ struct PaginaEq: View {
                     Curva(g: e.g).frame(height: 56)
                     HStack(spacing: 0) { ForEach(0..<5, id: \.self) { k in Coluna(v: e.g[k], nome: Equaliza.hz[k]) { v in e.g[k] = v; if !e.liga { e.liga = true } } } }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) { ForEach(Equaliza.prontos, id: \.0) { n, v in let on = e.g == v
-                        Button { e.g = v; if !e.liga { e.liga = true } } label: { Text(n).font(.geist(14, 600)).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 6).foregroundStyle(on ? .black.opacity(0.85) : .white).frame(maxWidth: .infinity).frame(height: 42).background(.white.opacity(on ? 0.92 : 0.12), in: RoundedRectangle(cornerRadius: 11)) }.buttonStyle(Toque(escala: 0.97)).accessibilityAddTraits(on ? .isSelected : []) } }
+                        Button { e.g = v; if !e.liga { e.liga = true } } label: { Text(n).font(.geist(14, 600)).lineLimit(1).minimumScaleFactor(0.75).padding(.horizontal, 6).foregroundStyle(on ? Color.sobre.opacity(0.85) : .tinto).frame(maxWidth: .infinity).frame(height: 42).background(.tinto.opacity(on ? 0.92 : 0.12), in: RoundedRectangle(cornerRadius: 11)) }.buttonStyle(Toque(escala: 0.97)).accessibilityAddTraits(on ? .isSelected : []) } }
                 }.compositingGroup().opacity(e.liga ? 1 : 0.5)
                 Text(tr("Off, the sound isn't touched. Dolby Atmos songs play as they are.", "Desligado, o som não é tocado. As músicas em Dolby Atmos tocam como são.")).font(.geist(13.5)).foregroundStyle(Color.t2)
             }.padding(.horizontal, margem).padding(.top, 10).padding(.bottom, 26)
@@ -109,8 +109,8 @@ private struct Curva: View {
         Canvas { c, t in
             let l = Equaliza.bandas(g), y = { (d: Double) in t.height / 2 - d / 11 * t.height / 2 }; var p = Path()
             for x in stride(from: 0, through: t.width, by: 3) { let q = CGPoint(x: x, y: y(Equaliza.soma(l, 20 * pow(1000, x / t.width)))); if x == 0 { p.move(to: q) } else { p.addLine(to: q) } }
-            c.stroke(Path { $0.move(to: CGPoint(x: 0, y: y(0))); $0.addLine(to: CGPoint(x: t.width, y: y(0))) }, with: .color(.white.opacity(0.16)), lineWidth: 1)
-            var f = p; f.addLine(to: CGPoint(x: t.width, y: y(0))); f.addLine(to: CGPoint(x: 0, y: y(0))); f.closeSubpath(); c.fill(f, with: .color(.white.opacity(0.1))); c.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+            c.stroke(Path { $0.move(to: CGPoint(x: 0, y: y(0))); $0.addLine(to: CGPoint(x: t.width, y: y(0))) }, with: .color(.tinto.opacity(0.16)), lineWidth: 1)
+            var f = p; f.addLine(to: CGPoint(x: t.width, y: y(0))); f.addLine(to: CGPoint(x: 0, y: y(0))); f.closeSubpath(); c.fill(f, with: .color(.tinto.opacity(0.1))); c.stroke(p, with: .color(.tinto), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
         }.accessibilityHidden(true)
     }
 }
@@ -122,7 +122,7 @@ private struct Coluna: View {
         VStack(spacing: 8) {
             Text(v == 0 ? "0" : (v > 0 ? "+" : "−") + abs(v).formatted(.number.precision(.fractionLength(0...1)))).font(.geist(13, 600)).monospacedDigit()
             GeometryReader { g in let h = g.size.height, y = h * (1 - (v + 10) / 20)
-                ZStack { Capsule().fill(.white.opacity(0.16)).frame(width: 5); Rectangle().fill(.white.opacity(0.3)).frame(width: 15, height: 1); Capsule().fill(.white.opacity(0.85)).frame(width: 5, height: abs(h / 2 - y)).position(x: g.size.width / 2, y: (h / 2 + y) / 2); Circle().fill(.white).frame(width: 24, height: 24).shadow(color: .black.opacity(0.3), radius: 4, y: 2).position(x: g.size.width / 2, y: y) }.frame(maxWidth: .infinity).contentShape(Rectangle())
+                ZStack { Capsule().fill(.tinto.opacity(0.16)).frame(width: 5); Rectangle().fill(.tinto.opacity(0.3)).frame(width: 15, height: 1); Capsule().fill(.tinto.opacity(0.85)).frame(width: 5, height: abs(h / 2 - y)).position(x: g.size.width / 2, y: (h / 2 + y) / 2); Circle().fill(.tinto).frame(width: 24, height: 24).shadow(color: .black.opacity(0.3), radius: 4, y: 2).position(x: g.size.width / 2, y: y) }.frame(maxWidth: .infinity).contentShape(Rectangle())
                     .highPriorityGesture(DragGesture(minimumDistance: 3).onChanged { d in let i = de ?? v; de = i; let n = ((i - d.translation.height / h * 20) * 2).rounded() / 2, k = min(10, max(-10, n)); if k != v { if k == 0 { UISelectionFeedbackGenerator().selectionChanged() }; muda(k) } }.onEnded { _ in de = nil })
                     .onTapGesture(count: 2) { muda(0) }
             }.frame(height: 142)

@@ -18,16 +18,20 @@ struct Aluminio: View { let m: Metal; var body: some View { LinearGradient(stops
 struct CorpoSolto: View {
     let m: Metal, raio: CGFloat, larga: CGFloat, alta: CGFloat
     var body: some View {
-        let f = RoundedRectangle(cornerRadius: raio, style: .continuous), b = larga * 0.032, r = Color(hex: "#8e8f92")
+        let f = RoundedRectangle(cornerRadius: raio, style: .continuous), b = larga * 0.032
         Aluminio(m: m)
             .overlay { RadialGradient(colors: [.white.opacity(m.claro ? 0.16 : 0.1), .clear], center: UnitPoint(x: 0.28, y: 0.12), startRadius: 0, endRadius: alta * 0.7).blendMode(.softLight) }
             .overlay { ZStack {
                 f.strokeBorder(.black.opacity(m.claro ? 0.3 : 0.45), lineWidth: b * 0.35).blur(radius: b * 0.22).blendMode(.multiply)
                 f.inset(by: b * 0.28).strokeBorder(LinearGradient(stops: [.init(color: .white.opacity(0.75), location: 0), .init(color: .white.opacity(0.35), location: 0.35), .init(color: .white.opacity(0.18), location: 0.7), .init(color: .white.opacity(0.06), location: 1)], startPoint: .top, endPoint: .bottom), lineWidth: b * 0.75).blur(radius: b * 0.4).blendMode(.softLight)
+                // o corpo faz a curva: escurece devagar até a beirada, com um risco de luz onde o metal vira
+                f.strokeBorder(.black.opacity(m.claro ? 0.34 : 0.6), lineWidth: b * 2.6).blur(radius: b * 1.15).blendMode(.multiply)
+                f.inset(by: b * 1.05).strokeBorder(LinearGradient(colors: [.white.opacity(m.claro ? 0.85 : 0.34), .white.opacity(m.claro ? 0.3 : 0.12)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: b * 0.55).blur(radius: b * 0.42)
+                f.strokeBorder(.black.opacity(m.claro ? 0.4 : 0.65), lineWidth: b * 0.7).blur(radius: b * 0.3)
                 f.strokeBorder(LinearGradient(colors: [.clear, .clear, .black.opacity(0.22)], startPoint: .top, endPoint: .bottom), lineWidth: b * 1.4).blur(radius: b * 0.6).blendMode(.multiply)
             } }
             .clipShape(f)
-            .overlay { ZStack { f.strokeBorder(AngularGradient(colors: [.white, r, .white.opacity(0.9), r.opacity(0.7), .white, r, .white], center: .center), lineWidth: 1.6).opacity(m.claro ? 1 : 0.55); f.inset(by: 1.6).stroke(.black.opacity(0.18), lineWidth: 0.6) } }
+            .overlay { ZStack { f.strokeBorder(LinearGradient(colors: [m.corpo[0].color, m.corpo[2].color, m.corpo[4].color], startPoint: .top, endPoint: .bottom), lineWidth: 0.9); f.inset(by: 0.9).stroke(.white.opacity(m.claro ? 0.4 : 0.1), lineWidth: 0.5) } }
             .shadow(color: .black.opacity(0.28), radius: 2, y: 1.5).shadow(color: .black.opacity(0.32), radius: 26, y: 18).frame(width: larga, height: alta).allowsHitTesting(false)
     }
 }

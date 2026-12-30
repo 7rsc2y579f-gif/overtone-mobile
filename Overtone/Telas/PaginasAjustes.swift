@@ -4,13 +4,13 @@ import SwiftUI
 /// Uma linha dos ajustes: o desenho num quadradinho, o nome e o que está valendo.
 private struct LinhaAjuste: View {
     let ic, t: String; var v = ""
-    var body: some View { HStack(spacing: 14) { Ic(ic, 19).frame(width: 32, height: 32).background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous)); Text(t).lineLimit(1); Spacer(minLength: 8); if !v.isEmpty { Text(v).font(.geist(15)).foregroundStyle(Color.t2).lineLimit(1).contentTransition(.numericText()) } }.frame(minHeight: 34) }
+    var body: some View { HStack(spacing: 14) { Ic(ic, 19).frame(width: 32, height: 32).background(.tinto.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous)); Text(t).lineLimit(1); Spacer(minLength: 8); if !v.isEmpty { Text(v).font(.geist(15)).foregroundStyle(Color.t2).lineLimit(1).contentTransition(.numericText()) } }.frame(minHeight: 34) }
 }
 private extension View {
     /// O jeito de todas as páginas de ajustes: vidro escuro sobre a cor da página.
     func ajustes(_ t: String) -> some View { scrollContentBackground(.hidden).contentMargins(.horizontal, margem, for: .scrollContent).navigationTitle(t).navigationBarTitleDisplayMode(.inline).textCase(nil).naCorDeAgora() }
 }
-private func alto(_ t: String) -> some View { Text(t).font(.geist(15, 600)).foregroundStyle(.white.opacity(0.85)).textCase(nil) }
+private func alto(_ t: String) -> some View { Text(t).font(.geist(15, 600)).foregroundStyle(.tinto.opacity(0.85)).textCase(nil) }
 private func pe(_ t: String) -> some View { Text(t).font(.geist(13)).foregroundStyle(Color.t2) }
 
 struct Ajustes: View {
@@ -35,7 +35,7 @@ struct Ajustes: View {
                 NavigationLink(value: Rota.ajuste(.servidor)) { LinhaAjuste(ic: "plugs-connected", t: tr("Server", "Servidor")) }
                 NavigationLink(value: Rota.ajuste(.geral)) { LinhaAjuste(ic: "gear-six", t: tr("Language and more", "Idioma e mais")) }
             }
-        }.listRowBackground(Color.white.opacity(0.09)).listRowSeparatorTint(Color.risco) }
+        }.listRowBackground(Color.tinto.opacity(0.09)).listRowSeparatorTint(Color.risco) }
         .listSectionSpacing(18).ajustes(tr("Settings", "Ajustes")).task { ocupa = Espaco.peso(await Espaco.medidas().total) }
     }
 }
@@ -52,7 +52,7 @@ private struct CartaoPerfil: View {
             Menu {
                 Button { escolhe = true } label: { Label { Text(p.foto == nil ? tr("Choose a photo", "Escolher uma foto") : tr("Change photo", "Trocar a foto")) } icon: { Image("camera") } }
                 if p.foto != nil { Button(role: .destructive) { p.poeFoto(nil) } label: { Label { Text(tr("Remove photo", "Tirar a foto")) } icon: { Image("trash") } } }
-            } label: { Rosto(lado: 72).overlay(alignment: .bottomTrailing) { Ic("camera", 14).foregroundStyle(.black.opacity(0.85)).frame(width: 26, height: 26).background(.white, in: .circle).offset(x: 3, y: 3) } }.buttonStyle(.plain).accessibilityLabel(tr("Your photo", "Sua foto"))
+            } label: { Rosto(lado: 72).overlay(alignment: .bottomTrailing) { Ic("camera", 14).foregroundStyle(.sobre.opacity(0.85)).frame(width: 26, height: 26).background(.tinto, in: .circle).offset(x: 3, y: 3) } }.buttonStyle(.plain).accessibilityLabel(tr("Your photo", "Sua foto"))
             VStack(alignment: .leading, spacing: 3) {
                 TextField(tr("Your name", "Seu nome"), text: $nome).font(.geist(21, 650)).focused($foco).submitLabel(.done).autocorrectionDisabled().onSubmit { p.poeNome(nome) }.onChange(of: nome) { _, v in if v.count > 24 { nome = String(v.prefix(24)) } }
                 Text(tr("The same on your PC, and what friends see", "O mesmo do PC, e o que os amigos veem")).font(.geist(13)).foregroundStyle(Color.t2).fixedSize(horizontal: false, vertical: true)
@@ -66,7 +66,7 @@ private struct CartaoPerfil: View {
 
 struct PaginaAjuste: View {
     let q: Ajuste
-    var body: some View { switch q { case .visual: AjusteVisual(); case .som: AjusteSom(); case .livros: Form { Group { AjusteLivros() }.listRowBackground(Color.white.opacity(0.09)) }.ajustes("Audiobooks"); case .capas: AjusteCapas(); case .espaco: AjusteEspaco(); case .geral: AjusteGeral(); case .servidor: AjusteServidor() } }
+    var body: some View { switch q { case .visual: AjusteVisual(); case .som: AjusteSom(); case .livros: Form { Group { AjusteLivros() }.listRowBackground(Color.tinto.opacity(0.09)) }.ajustes("Audiobooks"); case .capas: AjusteCapas(); case .espaco: AjusteEspaco(); case .geral: AjusteGeral(); case .servidor: AjusteServidor() } }
 }
 
 private struct AjusteSom: View {
@@ -84,7 +84,7 @@ private struct AjusteSom: View {
                 Toggle(tr("Blend songs", "Emendar as músicas"), isOn: Binding(get: { Tocador.eu.transicao }, set: { Tocador.eu.transicao = $0 })).tint(.green)
             } header: { alto(tr("Playback", "Reprodução")) } footer: { pe(tr("Blend songs fades each one into the next over 6 seconds.", "Emendar faz uma entrar enquanto a outra sai, por 6 segundos.")) }
             Section { Toggle(tr("Rest songs I keep skipping", "Descansar as que eu sempre pulo"), isOn: $descanso).tint(.green) } footer: { pe(tr("Skip a favorite 3 times out of 4 and it stays out of shuffle for a few weeks. You can still play it.", "Pule uma favorita 3 de 4 vezes e ela fica fora do aleatório por umas semanas. Dá pra tocar ela mesmo assim.")) }
-        }.listRowBackground(Color.white.opacity(0.09)) }.ajustes(tr("Sound", "Som"))
+        }.listRowBackground(Color.tinto.opacity(0.09)) }.ajustes(tr("Sound", "Som"))
     }
     @ViewBuilder private var op: some View { ForEach(Qualidade.allCases) { Text($0.nome).tag($0) } }
 }
@@ -101,12 +101,12 @@ private struct AjusteCapas: View {
                 Picker(tr("Limit", "Limite"), selection: $mb) { ForEach(Espaco.opcoes, id: \.self) { Text(Espaco.nome($0)).tag($0) } }
                 VStack(alignment: .leading, spacing: 10) {
                     HStack { Text(tr("In use", "Em uso")); Spacer(); Text(Espaco.peso(m.capas + m.vivas)).foregroundStyle(Color.t2).monospacedDigit() }
-                    if mb > 0 { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(.white.opacity(0.14)); Capsule().fill(.white.opacity(0.85)).frame(width: max(6, g.size.width * min(1, Double(m.capas + m.vivas) / Double(mb * 1_000_000)))) } }.frame(height: 6) }
+                    if mb > 0 { GeometryReader { g in ZStack(alignment: .leading) { Capsule().fill(.tinto.opacity(0.14)); Capsule().fill(.tinto.opacity(0.85)).frame(width: max(6, g.size.width * min(1, Double(m.capas + m.vivas) / Double(mb * 1_000_000)))) } }.frame(height: 6) }
                 }.padding(.vertical, 4)
             } header: { alto(tr("Space for covers", "Espaço das capas")) } footer: { pe(tr("Past the limit, the ones you haven't seen for the longest time leave first. They come back when you open them again.", "Passou do limite, saem primeiro as que faz mais tempo que você não vê. Elas voltam quando você abrir de novo.")) }
             Section { Toggle(tr("Covers that move", "Capas que se mexem"), isOn: $vivas).tint(.green); if vivas { Toggle(tr("Also bring them on mobile data", "Trazer também nos dados móveis"), isOn: $vivasCel).tint(.green) } } footer: { pe(tr("Some albums have a short video as the cover. Each one takes a few MB.", "Alguns álbuns têm um vídeo curto como capa. Cada um ocupa alguns MB.")) }
             Section { Button(tr("Clear covers", "Limpar as capas"), role: .destructive) { limpa = true } }
-        }.listRowBackground(Color.white.opacity(0.09)) }.ajustes(tr("Covers", "Capas")).task { m = await Espaco.medidas() }
+        }.listRowBackground(Color.tinto.opacity(0.09)) }.ajustes(tr("Covers", "Capas")).task { m = await Espaco.medidas() }
         .onChange(of: mb) { Espaco.confere(ja: true); Task { try? await Task.sleep(for: .seconds(1)); m = await Espaco.medidas() } }
         .confirmationDialog(tr("Clear \(Espaco.peso(m.capas + m.vivas)) of covers? They come back as you use the app.", "Limpar \(Espaco.peso(m.capas + m.vivas)) de capas? Elas voltam conforme você usa o app."), isPresented: $limpa, titleVisibility: .visible) { Button(tr("Clear covers", "Limpar as capas"), role: .destructive) { Capas.eu.limpa(); Vivas.eu.limpa(); Task { m = await Espaco.medidas() } } }
     }
@@ -121,8 +121,8 @@ private struct AjusteEspaco: View {
             Section {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .firstTextBaseline) { Text(Espaco.peso(m.total)).font(.geist(26, 700)).monospacedDigit(); Spacer(); Text(tr("\(Espaco.peso(m.livre)) free on the iPhone", "\(Espaco.peso(m.livre)) livres no iPhone")).font(.geist(13.5)).foregroundStyle(Color.t2) }
-                    GeometryReader { g in HStack(spacing: 2) { ForEach(partes, id: \.0) { x in if x.1 > 0 { RoundedRectangle(cornerRadius: 2).fill(.white.opacity(x.2)).frame(width: max(3, (g.size.width - 6) * Double(x.1) / Double(max(1, m.total)))) } } } }.frame(height: 12).clipShape(.capsule)
-                    ForEach(partes, id: \.0) { x in HStack(spacing: 10) { Circle().fill(.white.opacity(x.2)).frame(width: 9, height: 9); Text(x.0).font(.geist(15)); Spacer(); Text(Espaco.peso(x.1)).font(.geist(15)).foregroundStyle(Color.t2).monospacedDigit() } }
+                    GeometryReader { g in HStack(spacing: 2) { ForEach(partes, id: \.0) { x in if x.1 > 0 { RoundedRectangle(cornerRadius: 2).fill(.tinto.opacity(x.2)).frame(width: max(3, (g.size.width - 6) * Double(x.1) / Double(max(1, m.total)))) } } } }.frame(height: 12).clipShape(.capsule)
+                    ForEach(partes, id: \.0) { x in HStack(spacing: 10) { Circle().fill(.tinto.opacity(x.2)).frame(width: 9, height: 9); Text(x.0).font(.geist(15)); Spacer(); Text(Espaco.peso(x.1)).font(.geist(15)).foregroundStyle(Color.t2).monospacedDigit() } }
                 }.padding(.vertical, 8)
             }
             Section {
@@ -130,7 +130,7 @@ private struct AjusteEspaco: View {
                 if p.ligada { Picker(tr("Up to", "Até"), selection: $p.limite) { ForEach(Prontas.opcoes, id: \.self) { Text(Espaco.nome($0)).tag($0) } }; LabeledContent(tr("On this iPhone now", "Neste iPhone agora"), value: "\(p.minhas.filter { b.tem[$0] != nil }.count)") }
             } header: { alto(tr("Offline", "Sem sinal")) } footer: { pe(tr("Your favorites and most played songs download on their own, only on Wi-Fi. When your taste changes, they change too. What you downloaded yourself never leaves.", "Suas favoritas e as mais tocadas baixam sozinhas, só no Wi-Fi. Quando o seu gosto muda, elas mudam junto. O que você baixou nunca sai.")) }
             Section { NavigationLink(value: Rota.baixadas) { LabeledContent(tr("Downloaded songs", "Músicas baixadas"), value: "\(b.tem.count)") }; if !b.tem.isEmpty { Button(tr("Remove all downloaded songs", "Tirar todas as baixadas"), role: .destructive) { tira = true } } }
-        }.listRowBackground(Color.white.opacity(0.09)) }.ajustes(tr("Storage and offline", "Espaço e sem sinal")).task(id: b.tem.count) { m = await Espaco.medidas() }
+        }.listRowBackground(Color.tinto.opacity(0.09)) }.ajustes(tr("Storage and offline", "Espaço e sem sinal")).task(id: b.tem.count) { m = await Espaco.medidas() }
         .confirmationDialog(tr("Remove \(b.tem.count) songs from this iPhone? They stay on your server.", "Tirar \(b.tem.count) músicas deste iPhone? Elas continuam no seu servidor."), isPresented: $tira, titleVisibility: .visible) { Button(tr("Remove", "Tirar"), role: .destructive) { Prontas.eu.ligada = false; b.tira(Array(b.tem.keys)) } }
     }
 }
@@ -142,7 +142,7 @@ private struct AjusteGeral: View {
             Section { Picker(tr("Language", "Idioma"), selection: $lingua) { Text(tr("Same as iPhone", "O do iPhone")).tag(""); Text("English").tag("en"); Text("Português").tag("pt") } }
             AjusteEscutas()
             Section { NavigationLink { Licencas() } label: { Text(tr("Licenses", "Licenças")) } }
-        }.listRowBackground(Color.white.opacity(0.09)) }.ajustes(tr("Language and more", "Idioma e mais"))
+        }.listRowBackground(Color.tinto.opacity(0.09)) }.ajustes(tr("Language and more", "Idioma e mais"))
         .onChange(of: lingua) { _, n in Lingua.escolha = n; Task { await Acervo.eu.trocaLingua(); Caminho.eu.lingua = n } }
     }
 }
@@ -160,7 +160,7 @@ private struct AjusteServidor: View {
                 LabeledContent(tr("Songs", "Músicas"), value: a.musicas.count.formatted()); LabeledContent(tr("Albums", "Álbuns"), value: a.albuns.count.formatted())
             } footer: { if (ms ?? 0) < 0 { pe(tr("If the server is at home, check that Tailscale is on.", "Se o servidor fica em casa, veja se o Tailscale está ligado.")) } }
             Section { Button(tr("Check again", "Conferir de novo")) { Task { await mede() } }; Button(tr("Change server", "Trocar de servidor"), role: .destructive) { sair = true } }
-        }.listRowBackground(Color.white.opacity(0.09)) }.ajustes(tr("Server", "Servidor")).task { await mede() }
+        }.listRowBackground(Color.tinto.opacity(0.09)) }.ajustes(tr("Server", "Servidor")).task { await mede() }
         .confirmationDialog(tr("Change server? The songs you downloaded leave this iPhone.", "Trocar de servidor? As músicas baixadas saem deste iPhone."), isPresented: $sair, titleVisibility: .visible) { Button(tr("Change server", "Trocar de servidor"), role: .destructive) { Tocador.eu.pausaAqui(); Prontas.eu.ligada = false; Baixados.eu.tira(Array(Baixados.eu.tem.keys)); Capas.eu.limpa(); Vivas.eu.limpa(); Habito.eu.esquece(); Perfil.eu.esquece(); Servidor.eu.esquece(); Pedido.esquece(); Acervo.eu.esquece(); Casa.endereco = ""; Caminho.eu.pilhas = [:]; NotificationCenter.default.post(name: .saiu, object: nil) } }
     }
     private func mede() async { if Casa.demo { ms = 18; return }; ms = nil; let t = Date.now; let foi = (try? await Casa.pede("/perfil?desde=999999999", espera: 8)) != nil; ms = foi ? Int(Date.now.timeIntervalSince(t) * 1000) : -1 }
@@ -187,7 +187,7 @@ struct PaginaDescanso: View {
                 Text(tr("They stay out of shuffle and mixes until the day below. You can still play them.", "Elas ficam fora do aleatório e dos mixes até o dia que aparece embaixo. Dá pra tocar mesmo assim.")).font(.geist(14)).foregroundStyle(Color.t2).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, margem).padding(.top, 8)
                 LazyVStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in if i > 0 { Traco() }; HStack(spacing: 8) {
                     Button { Tocador.eu.toca([x], de: tr("Resting songs", "Músicas descansando")) } label: { HStack(spacing: 12) { Capa(c: x.c, lado: 48, raio: 6); VStack(alignment: .leading, spacing: 2) { Text(x.t).font(.geist(16, 500)).lineLimit(1); Text(tr("Back on \(dia(h.ate(x.id)))", "Volta em \(dia(h.ate(x.id)))")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(minLength: 0) }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.985))
-                    Button(tr("Wake", "Acordar")) { withAnimation { h.acorda(x.id) } }.font(.geist(14, 600)).padding(.horizontal, 14).frame(height: 34).background(.white.opacity(0.14), in: .capsule).buttonStyle(Toque())
+                    Button(tr("Wake", "Acordar")) { withAnimation { h.acorda(x.id) } }.font(.geist(14, 600)).padding(.horizontal, 14).frame(height: 34).background(.tinto.opacity(0.14), in: .capsule).buttonStyle(Toque())
                 }.frame(minHeight: 60) } }.padding(.horizontal, margem).padding(.top, 10).padding(.bottom, 24)
             }
         }.navigationTitle(tr("Resting songs", "Músicas descansando")).navigationBarTitleDisplayMode(.inline).naCorDeAgora()

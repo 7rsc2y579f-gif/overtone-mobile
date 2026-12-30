@@ -7,8 +7,9 @@ import SwiftUI
     init() {
         Epoca.barra()
     }
+    @AppStorage("classico") private var classico = false
     var body: some Scene {
-        WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(.dark).tint(.white) }
+        WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(classico ? .light : .dark).tint(classico ? Color.rosa : Color(white: 1)) }
             .onChange(of: fase) { _, f in if f == .background { Livros.eu.salva(); Amigos.eu.segura(true) }; if f == .active, Ipod.eu.ligado { Task { await Acervo.eu.voltou() }; return }; if f == .active { Amigos.eu.segura(false); Amigos.eu.acorda() }; if f == .active, Casa.pronta { Ligados.eu.religa(); Espelho.eu.conta(); Task { await Acervo.eu.voltou(); await Perfil.eu.acerta(); Prontas.eu.roda(); Espaco.confere() } } }
     }
 }
@@ -61,7 +62,7 @@ struct Raiz: View {
     @State private var pronta = Casa.pronta
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            (Epoca.on ? Color(white: 1) : Color(white: 0)).ignoresSafeArea()
             if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)) } } else { Entrada { pronta = true } }
             if !Ipod.eu.ligado { VStack { MostraRecado().padding(.top, 8); Spacer() } }
             VolumeEscondido().frame(width: 1, height: 1).offset(x: -500)
@@ -147,7 +148,7 @@ struct Entrada: View {
             Spacer(); Text("Overtone").font(.geist(38, 700)); Text(tr("Type your music server's address. It stays only on this iPhone.", "Digite o endereço do seu servidor de músicas. Ele fica só neste iPhone.")).foregroundStyle(Color.t2)
             TextField("https://", text: $t).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).focused($foco).onSubmit(entra).padding(16).background(Color.chapa, in: RoundedRectangle(cornerRadius: 14)).padding(.top, 10)
             if !erro.isEmpty { Text(erro).font(.geist(14)).foregroundStyle(Color(hex: "#ff9b8a")) }
-            Button(action: entra) { ZStack { if indo { ProgressView().tint(.black) } else { Text(tr("Connect", "Conectar")).font(.geist(17, 600)) } }.frame(maxWidth: .infinity).frame(height: 52).foregroundStyle(.black).background(.white, in: .capsule) }.buttonStyle(Toque(escala: 0.97)).disabled(indo || t.isEmpty)
+            Button(action: entra) { ZStack { if indo { ProgressView().tint(Color.sobre) } else { Text(tr("Connect", "Conectar")).font(.geist(17, 600)) } }.frame(maxWidth: .infinity).frame(height: 52).foregroundStyle(.sobre).background(.tinto, in: .capsule) }.buttonStyle(Toque(escala: 0.97)).disabled(indo || t.isEmpty)
             Spacer(); Spacer()
         }.padding(.horizontal, 28).onAppear { foco = true }
     }
@@ -164,6 +165,7 @@ struct Entrada: View {
         guard let m = a.mixes.first else { return }; let l = a.m(m.l), n = l.firstIndex { q == "lossless" ? !$0.at && $0.bi > 0 : $0.at } ?? 0; Tocador.eu.finge(l, n)
         if q.hasPrefix("ipod") { Ipod.eu.finge(q); return }
         switch q {
+        case "antigonovo": c.aba = .novo; case "antigoradio": c.aba = .radio; case "antigobusca": c.aba = .busca; case "antigoartista": c.vai(.artista(a.albuns[2].a)); case "antigoletra": c.aberto = true; case "antigoajustes": c.vai(.ajustes); case "antigoeq": c.vai(.eq)
         case "antigo": c.aba = .inicio; case "antigobib", "antigoestante", "antigomusicas": c.aba = .biblioteca; case "antigotoca", "antigofaixas": c.aberto = true; case "antigolado": Gira.deixa(true); Task { try? await Task.sleep(for: .seconds(1)); for s in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) { s.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } }
         case "antigoalbum": c.aba = .biblioteca; c.vai(.album(a.albuns[2].k)); case "ajvisual": c.vai(.ajuste(.visual))
         case "amigos", "amigosvazio": Amigos.eu.finge(vazio: q == "amigosvazio"); c.aba = .biblioteca; c.vai(.amigos)

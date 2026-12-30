@@ -46,7 +46,7 @@ struct Radio: View {
         VStack(spacing: 0) {
             Titulo(t: tr("Radio", "Rádio"))
             Duas(a: tr("From your library", "Do seu acervo"), b: tr("Discover", "Descobertas"), segunda: Binding(get: { s.fora }, set: { s.fora = $0 })).padding(.horizontal, margem).padding(.top, 8)
-            if s.fora { Descobertas() } else if a.musicas.isEmpty { Espera(); Spacer() } else if let p { dial(s, p) } else { Spacer() }
+            if s.fora { Descobertas() } else if a.musicas.isEmpty { Espera(); Spacer() } else if Epoca.on { RadioAntiga() } else if let p { dial(s, p) } else { Spacer() }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).naCor(s.fora ? s.novas.first?.capa ?? p?.x.c ?? "" : p?.x.c ?? "").task(id: a.musicas.count) { s.monta() }.toolbar(.hidden, for: .navigationBar)
     }
     private func dial(_ s: Sintonia, _ p: Sintonia.Ponto) -> some View {
@@ -62,7 +62,7 @@ struct Radio: View {
                             .shadow(color: .black.opacity(0.4 * (1 - f)), radius: 30, y: 18).scaleEffect(1 - 0.32 * f).offset(x: d * lado * 0.9).zIndex(Double(2 - abs(d)))
                     }
                 }.frame(width: L, height: lado).contentShape(Rectangle()).onTapGesture { if toca { Tocador.eu.alterna() } else { s.toca(p) } }.accessibilityElement().accessibilityLabel(Sintonia.titulo(p.t)).accessibilityAddTraits(.isButton)
-                VStack(spacing: 6) { Text(p.t).font(.geist(p.t.count > 14 ? 26 : 32, 700)).tracking(-0.9).lineLimit(1).minimumScaleFactor(0.6); let x = toca ? Tocador.eu.atual ?? p.x : p.x; Text("\(x.t), \(x.a)").font(.geist(15.5)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }.padding(.horizontal, 24).padding(.top, 26).id(p.k).transition(.opacity)
+                VStack(spacing: 6) { Text(p.t).font(.geist(p.t.count > 14 ? 26 : 32, 700)).tracking(-0.9).lineLimit(1).minimumScaleFactor(0.6); let x = toca ? Tocador.eu.atual ?? p.x : p.x; Text("\(x.t), \(x.a)").font(.geist(15.5)).foregroundStyle(.tinto.opacity(0.75)).lineLimit(1) }.padding(.horizontal, 24).padding(.top, 26).id(p.k).transition(.opacity)
                 Spacer(minLength: 10)
                 regua(L).frame(height: 70)
                 HStack { nome(s.n - 1, .leading); Spacer(); nome(s.n + 1, .trailing) }.padding(.horizontal, margem).padding(.top, 2)
@@ -83,21 +83,21 @@ struct Radio: View {
     private func regua(_ L: CGFloat) -> some View {
         Canvas { c, t in
             let m = t.width / 2, y = t.height / 2
-            for j in -24...24 { let x = m + CGFloat(j) * 15 + dedo, g = j % 10 == 0, v = max(0, 1 - pow(abs(x - m) / (t.width * 0.52), 2)); c.fill(Path(roundedRect: CGRect(x: x - 1, y: y - (g ? 15 : 9), width: 2, height: g ? 30 : 18), cornerRadius: 1), with: .color(.white.opacity((g ? 0.85 : 0.36) * v))) }
-            c.fill(Path(roundedRect: CGRect(x: m - 2, y: 1, width: 4, height: t.height - 2), cornerRadius: 2), with: .color(.white))
+            for j in -24...24 { let x = m + CGFloat(j) * 15 + dedo, g = j % 10 == 0, v = max(0, 1 - pow(abs(x - m) / (t.width * 0.52), 2)); c.fill(Path(roundedRect: CGRect(x: x - 1, y: y - (g ? 15 : 9), width: 2, height: g ? 30 : 18), cornerRadius: 1), with: .color(.tinto.opacity((g ? 0.85 : 0.36) * v))) }
+            c.fill(Path(roundedRect: CGRect(x: m - 2, y: 1, width: 4, height: t.height - 2), cornerRadius: 2), with: .color(.tinto))
         }.accessibilityHidden(true)
     }
     @ViewBuilder private func nome(_ j: Int, _ lado: Alignment) -> some View {
         let s = Sintonia.eu
-        if s.pontos.indices.contains(j) { Button { withAnimation(.spring(duration: 0.4)) { s.n = j }; UISelectionFeedbackGenerator().selectionChanged() } label: { Text(s.pontos[j].t).font(.geist(15, 600)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.white.opacity(0.7)).frame(minWidth: 60, minHeight: 40, alignment: lado).contentShape(Rectangle()) }.buttonStyle(Toque()) } else { Color.clear.frame(width: 60, height: 40) }
+        if s.pontos.indices.contains(j) { Button { withAnimation(.spring(duration: 0.4)) { s.n = j }; UISelectionFeedbackGenerator().selectionChanged() } label: { Text(s.pontos[j].t).font(.geist(15, 600)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(.tinto.opacity(0.7)).frame(minWidth: 60, minHeight: 40, alignment: lado).contentShape(Rectangle()) }.buttonStyle(Toque()) } else { Color.clear.frame(width: 60, height: 40) }
     }
 }
 /// Duas opções lado a lado, uma acesa.
 struct Duas: View {
     let a, b: String
     @Binding var segunda: Bool
-    var body: some View { HStack(spacing: 0) { um(a, !segunda) { segunda = false }; um(b, segunda) { segunda = true } }.padding(3).background(.white.opacity(0.13), in: .capsule).animation(.easeOut(duration: 0.2), value: segunda) }
-    private func um(_ t: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.geist(14.5, 600)).lineLimit(1).foregroundStyle(on ? Color.black.opacity(0.85) : .white.opacity(0.75)).frame(maxWidth: .infinity).frame(height: 34).background(on ? .white.opacity(0.92) : .clear, in: .capsule).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
+    var body: some View { HStack(spacing: 0) { um(a, !segunda) { segunda = false }; um(b, segunda) { segunda = true } }.padding(3).background(.tinto.opacity(0.13), in: .capsule).animation(.easeOut(duration: 0.2), value: segunda) }
+    private func um(_ t: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.geist(14.5, 600)).lineLimit(1).foregroundStyle(on ? Color.sobre.opacity(0.85) : .tinto.opacity(0.75)).frame(maxWidth: .infinity).frame(height: 34).background(on ? .tinto.opacity(0.92) : .clear, in: .capsule).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
 /// Músicas que a pessoa não tem, de gente parecida com quem ela ouve: um trecho e, se gostar, vai pro Comprar depois.
@@ -108,7 +108,7 @@ private struct Descobertas: View {
             LazyVStack(spacing: 0) {
                 if s.novas.isEmpty { if s.erro.isEmpty && !Casa.demo { ProgressView(tr("Looking for songs like yours", "Procurando músicas parecidas com as suas")).padding(.top, 90) } else { Vazio(ic: "radio", t: tr("Nothing here right now", "Nada por aqui agora"), s: s.erro) } }
                 ForEach(s.novas) { x in LinhaZ(x: x, sub: x.por.isEmpty ? x.a : x.a) }
-                if !s.novas.isEmpty { Button { Task { await s.descobre(outra: true) } } label: { Text(tr("Bring others", "Trazer outras")).font(.geist(15.5, 600)).padding(.horizontal, 22).frame(height: 44).background(.white.opacity(0.14), in: .capsule) }.buttonStyle(Toque()).padding(.vertical, 24) }
+                if !s.novas.isEmpty { Button { Task { await s.descobre(outra: true) } } label: { Text(tr("Bring others", "Trazer outras")).font(.geist(15.5, 600)).padding(.horizontal, 22).frame(height: 44).background(.tinto.opacity(0.14), in: .capsule) }.buttonStyle(Toque()).padding(.vertical, 24) }
             }.padding(.horizontal, margem).padding(.top, 14)
         }.task { if s.novas.isEmpty { await s.descobre() } }.onDisappear { Quero.eu.cala() }
     }

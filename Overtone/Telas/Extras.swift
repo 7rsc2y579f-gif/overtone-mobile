@@ -21,7 +21,7 @@ struct Faxina: View {
             default: if i < l.count { mesa } else { fim }
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).navigationTitle(tr("Clean up", "Faxina")).navigationBarTitleDisplayMode(.inline).naCor(l.indices.contains(i) ? l[i].c : "")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { volta() } label: { Text(tr("Undo", "Desfazer")).font(.geist(16, 600)) }.tint(.white).disabled(feitas.isEmpty || voando).opacity(feitas.isEmpty ? 0 : 1).accessibilityHidden(feitas.isEmpty) } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button { volta() } label: { Text(tr("Undo", "Desfazer")).font(.geist(16, 600)) }.tint(Color.tinta).disabled(feitas.isEmpty || voando).opacity(feitas.isEmpty ? 0 : 1).accessibilityHidden(feitas.isEmpty) } }
         .task { if estado != 1 { await abre() } }
         .onDisappear { if feitas.contains(where: \.sai) { let f = fila; Task { await f?.value; await Acervo.eu.abre() } } }
     }
@@ -35,12 +35,12 @@ struct Faxina: View {
                 ZStack {
                     if i + 1 < l.count { Capa(c: l[i + 1].c, lado: w, raio: 14, grande: true).scaleEffect(0.93 + 0.07 * min(1, abs(dx) / 200)).opacity(0.55) }
                     Capa(c: x.c, lado: w, raio: 14, grande: true)
-                        .overlay(alignment: dx < 0 ? .topTrailing : .topLeading) { Text(dx < 0 ? tr("Goes", "Sai") : tr("Stays", "Fica")).font(.geist(19, 700)).foregroundStyle(.black).padding(.horizontal, 16).frame(height: 38).background(.white, in: .capsule).padding(16).opacity(min(1, max(0, (abs(dx) - 18) / 60))) }
+                        .overlay(alignment: dx < 0 ? .topTrailing : .topLeading) { Text(dx < 0 ? tr("Goes", "Sai") : tr("Stays", "Fica")).font(.geist(19, 700)).foregroundStyle(.sobre).padding(.horizontal, 16).frame(height: 38).background(.tinto, in: .capsule).padding(16).opacity(min(1, max(0, (abs(dx) - 18) / 60))) }
                         .shadow(color: .black.opacity(0.35), radius: 22, y: 12).offset(x: dx, y: abs(dx) * 0.05).rotationEffect(.degrees(Double(dx) / 28)).id(x.id)
                         .gesture(DragGesture(minimumDistance: 8).onChanged { if !voando { dx = $0.translation.width } }.onEnded { v in let p = v.predictedEndTranslation.width; if abs(v.translation.width) > 90 || abs(p) > 260 { decide(v.translation.width < 0) } else { withAnimation(.spring(duration: 0.35)) { dx = 0 } } })
                 }.frame(maxWidth: .infinity)
                 Spacer(minLength: 14)
-                VStack(spacing: 4) { Text(x.t).font(.geist(22, 680)).lineLimit(1); Text(x.a).font(.geist(16)).foregroundStyle(.white.opacity(0.75)).lineLimit(1); Text(Self.conta(x)).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }.padding(.horizontal, margem)
+                VStack(spacing: 4) { Text(x.t).font(.geist(22, 680)).lineLimit(1); Text(x.a).font(.geist(16)).foregroundStyle(.tinto.opacity(0.75)).lineLimit(1); Text(Self.conta(x)).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }.padding(.horizontal, margem)
                 HStack(spacing: 34) {
                     bola("trash", tr("Goes", "Sai"), false) { decide(true) }
                     bola(tocaEssa(x) ? "pause-fill" : "play-fill", tr("Listen", "Ouvir"), true) { if tocaEssa(x) || Tocador.eu.atual == x { Tocador.eu.alterna() } else { Tocador.eu.toca([x], de: tr("Clean up", "Faxina"), s: min(45, x.s * 0.3)) } }
@@ -50,12 +50,12 @@ struct Faxina: View {
         }
     }
     private func tocaEssa(_ x: Musica) -> Bool { Tocador.eu.atual == x && Tocador.eu.anda }
-    private func bola(_ i: String, _ n: String, _ p: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 25).frame(width: 62, height: 62).background(.white.opacity(p ? 0.08 : 0.16), in: .circle) }.buttonStyle(Toque(escala: 0.92)).accessibilityLabel(n) }
+    private func bola(_ i: String, _ n: String, _ p: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 25).frame(width: 62, height: 62).background(.tinto.opacity(p ? 0.08 : 0.16), in: .circle) }.buttonStyle(Toque(escala: 0.92)).accessibilityLabel(n) }
     private var fim: some View {
         let s = feitas.filter(\.sai), m = s.reduce(0.0) { $0 + Self.mb($1.x) }
         return VStack(spacing: 14) {
             Vazio(ic: "check-circle", t: s.isEmpty ? tr("Nothing left to look at", "Tudo visto") : tr("\(Self.peso(m)) freed", "\(Self.peso(m)) liberados"), s: s.isEmpty ? tr("Songs you rarely play show up here after a month in the library.", "As que quase não tocam aparecem aqui depois de um mês na biblioteca.") : tr("They stay in the server's trash for 30 days.", "Elas ficam 30 dias na lixeira do servidor.")).frame(maxHeight: 280)
-            if !s.isEmpty { Button(tr("Bring them all back", "Devolver todas")) { manda("volta", s.map(\.x.id)); feitas.removeAll { $0.sai } }.font(.geist(16, 600)).padding(.horizontal, 22).frame(height: 46).background(.white.opacity(0.14), in: .capsule).buttonStyle(Toque()) }
+            if !s.isEmpty { Button(tr("Bring them all back", "Devolver todas")) { manda("volta", s.map(\.x.id)); feitas.removeAll { $0.sai } }.font(.geist(16, 600)).padding(.horizontal, 22).frame(height: 46).background(.tinto.opacity(0.14), in: .capsule).buttonStyle(Toque()) }
         }.frame(maxHeight: .infinity)
     }
     private func decide(_ sai: Bool) {
@@ -103,7 +103,7 @@ struct PaginaMes: View {
                 else if !erro.isEmpty { Vazio(ic: "wifi-high", t: tr("The server didn't answer", "O servidor não respondeu"), s: erro).padding(.top, 80) } else { ProgressView().frame(maxWidth: .infinity).padding(.top, 180) }
             }.padding(.bottom, 26)
         }.navigationTitle(tr("Your month", "Seu mês")).navigationBarTitleDisplayMode(.inline).naCor(m?.l.first?.c ?? "")
-        .toolbar { if let foto { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Image(uiImage: foto), preview: SharePreview(m?.nome ?? "", image: Image(uiImage: foto))) { Ic("export", 20) }.tint(.white) } } }
+        .toolbar { if let foto { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: Image(uiImage: foto), preview: SharePreview(m?.nome ?? "", image: Image(uiImage: foto))) { Ic("export", 20) }.tint(Color.tinta) } } }
         .task(id: q) { m = nil; foto = nil; erro = ""; do { let r = try await Self.conta(q); if Task.isCancelled { return }; m = r; if let x = r.l.first { foto = await Cartoes.mes(r, x) } } catch { if !Task.isCancelled { erro = Casa.motivo(error) } } }
     }
     @ViewBuilder private func cheio(_ m: Mes, _ x: Musica) -> some View {

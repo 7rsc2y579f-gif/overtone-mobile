@@ -20,12 +20,24 @@ extension UIFont {
 extension Font { static func geist(_ tam: CGFloat, _ peso: Int = 400) -> Font { Font(UIFont.geist(tam, peso)) } }
 
 extension Color {
-    static let marca = Color.white
-    static let t2 = Color.white.opacity(0.58), t3 = Color.white.opacity(0.36), risco = Color.white.opacity(0.12), chapa = Color.white.opacity(0.1)
+    static var marca: Color { .tinto }
+    static var t2: Color { .tinto.opacity(0.58) }
+    static var t3: Color { .tinto.opacity(0.36) }
+    static var risco: Color { .tinto.opacity(Epoca.on ? 0.17 : 0.12) }
+    static var chapa: Color { .tinto.opacity(Epoca.on ? 0.06 : 0.1) }
+    /// O rosa do app de música do iOS 7 e 8.
+    static let rosa = Color(red: 1, green: 0.176, blue: 0.333)
     init(hex: String) {
         let v = UInt32(hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16) ?? 0x888888
         self.init(red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255)
     }
+}
+
+extension ShapeStyle where Self == Color {
+    /// A cor do texto: branco no escuro, preto no visual antigo, que é claro.
+    static var tinto: Color { Epoca.on ? Color(red: 0.05, green: 0.05, blue: 0.06) : Color(red: 1, green: 1, blue: 1) }
+    /// O que vai em cima de um botão cheio.
+    static var sobre: Color { Epoca.on ? Color(red: 1, green: 1, blue: 1) : Color(red: 0, green: 0, blue: 0) }
 }
 
 /// A margem dos dois lados, a mesma em toda tela.
@@ -68,7 +80,7 @@ struct Selo: View {
         if x.at { Image("selo-atmos").renderingMode(.template).resizable().scaledToFit().frame(height: alto).accessibilityLabel("Dolby Atmos") }
         else if x.bi > 0 {
             HStack(spacing: alto * 0.45) { Image("selo-ondas").renderingMode(.template).resizable().scaledToFit().frame(height: alto * 0.95); Image("selo-lossless").renderingMode(.template).resizable().scaledToFit().frame(height: alto * 0.86) }
-                .padding(.horizontal, fundo ? 8 : 0).padding(.vertical, fundo ? 4 : 0).background(fundo ? Color.white.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 5)).accessibilityElement().accessibilityLabel("Lossless")
+                .padding(.horizontal, fundo ? 8 : 0).padding(.vertical, fundo ? 4 : 0).background(fundo ? Color.tinto.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 5)).accessibilityElement().accessibilityLabel("Lossless")
         }
     }
 }

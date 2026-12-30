@@ -8,7 +8,7 @@ enum Epoca {
         let n = UINavigationBarAppearance(); n.configureWithTransparentBackground()
         n.largeTitleTextAttributes = [.font: UIFont.geist(33, 700)]; n.titleTextAttributes = [.font: UIFont.geist(17, 600)]
         // a seta de voltar começa na mesma linha do resto da página
-        let v = UIImage(named: "caret-left").map { g in UIGraphicsImageRenderer(size: CGSize(width: 34, height: 24)).image { _ in g.withTintColor(.white).draw(in: CGRect(x: 8, y: 0, width: 24, height: 24)) } }
+        let v = UIImage(named: "caret-left").map { g in UIGraphicsImageRenderer(size: CGSize(width: 34, height: 24)).image { _ in g.withTintColor(on ? UIColor(red: 1, green: 0.176, blue: 0.333, alpha: 1) : .white).draw(in: CGRect(x: 8, y: 0, width: 24, height: 24)) } }
         n.setBackIndicatorImage(v, transitionMaskImage: v); UINavigationBar.appearance().standardAppearance = n; UINavigationBar.appearance().scrollEdgeAppearance = n
     }
     static func fonte(_ tam: CGFloat, _ peso: Int) -> UIFont? { UIFont(name: tam >= 26 && peso >= 600 && peso < 700 ? "HelveticaNeue-Light" : peso >= 550 ? "HelveticaNeue-Medium" : "HelveticaNeue", size: tam) }
@@ -17,10 +17,10 @@ enum Epoca {
     static func icone(_ n: String) -> String? { if n == "heart" { return "heart" }; if n == "heart-fill" { return "heart.fill" }; return cheios[n.hasSuffix("-fill") ? String(n.dropLast(5)) : n] }
 }
 extension Color {
-    /// O que se toca é branco nos dois visuais.
-    static let tinta = Color.white
-    /// As listas do visual antigo: uma linha preta, outra cinza.
-    static func listra(_ i: Int) -> Color { i % 2 == 0 ? Color(white: 0.075) : .black }
+    /// O que se toca: branco no de sempre, rosa no antigo, como era.
+    static var tinta: Color { Epoca.on ? .rosa : Color(white: 1) }
+    /// As listas do visual antigo: brancas, com um fio entre uma e outra.
+    static func listra(_ i: Int) -> Color { .clear }
 }
 
 /// Os botões emendados num só, como eram.
@@ -29,7 +29,7 @@ struct Segmentos<T: Hashable>: View {
     var body: some View {
         let c = Color.tinta
         HStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.element.0) { i, o in
-            Button { v = o.0 } label: { Text(o.1).font(.geist(13, o.0 == v ? 550 : 400)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(o.0 == v ? Color.black.opacity(0.85) : c).frame(maxWidth: .infinity, maxHeight: .infinity).background(o.0 == v ? c : .clear).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(o.0 == v ? .isSelected : [])
+            Button { v = o.0 } label: { Text(o.1).font(.geist(13, o.0 == v ? 550 : 400)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(o.0 == v ? Color.sobre : c).frame(maxWidth: .infinity, maxHeight: .infinity).background(o.0 == v ? c : .clear).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(o.0 == v ? .isSelected : [])
             if i < l.count - 1 { Rectangle().fill(c).frame(width: 1) }
         } }.frame(height: 30).clipShape(RoundedRectangle(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c, lineWidth: 1))
     }
@@ -44,9 +44,9 @@ struct Corredor: View {
         GeometryReader { g in
             let k = min(1, max(0, dedo ?? v)), w = g.size.width, b: CGFloat = agulha ? 2 : 20
             ZStack(alignment: .leading) {
-                Rectangle().fill(.white.opacity(0.24)).frame(height: agulha ? 3 : 2); Rectangle().fill(Color.tinta).frame(width: w * k, height: agulha ? 3 : 2)
+                Rectangle().fill(.tinto.opacity(0.22)).frame(height: agulha ? 3 : 2); Rectangle().fill(agulha ? Color.tinta : .tinto.opacity(0.75)).frame(width: w * k, height: agulha ? 3 : 2)
                 if agulha { Rectangle().fill(Color.tinta).frame(width: dedo == nil ? 2 : 3, height: dedo == nil ? 15 : 24).offset(x: (w - b) * k) }
-                else { Circle().fill(LinearGradient(colors: [.white, Color(white: 0.72)], startPoint: .top, endPoint: .bottom)).overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 0.6)).shadow(color: .black.opacity(0.45), radius: 2.5, y: 1.5).frame(width: b, height: b).offset(x: (w - b) * k) }
+                else { Circle().fill(LinearGradient(colors: [.white, Color(white: 0.72)], startPoint: .top, endPoint: .bottom)).overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 0.6)).shadow(color: .black.opacity(0.35), radius: 2.5, y: 1.5).frame(width: b, height: b).offset(x: (w - b) * k) }
             }.frame(maxHeight: .infinity).contentShape(Rectangle())
                 .gesture(Arrasto(pode: { _, d in abs(d.x) >= abs(d.y) }, anda: { d in if dedo == nil { inicio = v }; let n = min(1, max(0, inicio + d.x / w)); dedo = n; if direto { muda(n) } }, solta: { f in if f != nil, let d = dedo { muda(d) }; dedo = nil }))
         }.frame(height: 28).accessibilityElement().accessibilityLabel(nome).accessibilityValue("\(Int(v * 100))%").accessibilityAdjustableAction { d in muda(min(1, max(0, v + (d == .increment ? 0.05 : -0.05)))) }
