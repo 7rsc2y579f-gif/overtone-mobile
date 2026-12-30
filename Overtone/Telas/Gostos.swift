@@ -19,7 +19,7 @@ struct Gosto: Codable, Equatable {
     @ObservationIgnored private var calor: CGFloat = 0
     static func raio(_ v: Int) -> CGFloat { v < 0 ? 0 : v == 0 ? 43 : v == 1 ? 60 : 78 }
     func monta(_ n: [(id: String, nome: String, ic: String)], _ ja: [String: Int], tela: CGSize) {
-        alto = tela.height; larga = max(tela.width, CGFloat(n.count) * .pi * 52 * 52 / (alto * 0.7) + 60); let velhas = Dictionary(l.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        alto = tela.height; larga = max(tela.width, CGFloat(n.count) * .pi * 52 * 52 / (alto * 0.84) + 30); let velhas = Dictionary(l.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         l = n.enumerated().map { i, x in
             let v = ja[x.id] ?? 0; if var b = velhas[x.id] { b.v = v; return b }
             return B(id: x.id, nome: x.nome, ic: x.ic, v: v, p: CGPoint(x: larga * (CGFloat(i) + 0.5) / CGFloat(max(1, n.count)), y: alto * (0.18 + 0.32 * CGFloat(i * 2 % 3))), r: Self.raio(v) * 0.4)
@@ -59,7 +59,7 @@ struct TelaGostos: View {
                 Spacer()
                 Button { if artistas { Gosto.atual = gosto; fecha(); Task { await Acervo.eu.sorteia(); Recado.eu.diz(tr("For You now follows your taste", "O Pra você agora segue o seu gosto")) } } else { artistas = true } } label: { Text(artistas ? tr("Done", "Pronto") : tr("Next", "Avançar")).font(.geist(17, 550)).foregroundStyle(artistas && !pronto ? Color.t3 : .rosa).frame(height: 44).contentShape(Rectangle()) }.disabled(artistas && !pronto)
             }.buttonStyle(.plain).foregroundStyle(Color.rosa).padding(.horizontal, 8)
-            Text(artistas ? tr("Choose three or more of your favorites.", "Escolha três ou mais dos seus favoritos.") : tr("Tell us what you\u{2019}re into.", "Conta do que você gosta.")).font(.geist(artistas ? 26 : 31, 200)).multilineTextAlignment(.center).minimumScaleFactor(0.8).lineLimit(2).padding(.horizontal, 24).padding(.top, 18)
+            Text(artistas ? tr("Choose three or more\nof your favorites.", "Escolha três ou mais\ndos seus favoritos.") : tr("Tell us what you\u{2019}re into.", "Conta do que você gosta.")).font(.geist(31, 200)).multilineTextAlignment(.center).minimumScaleFactor(0.8).lineLimit(2).padding(.horizontal, 24).padding(.top, 18)
             Text(artistas ? tr("Tap once on the artists you like, or twice on the ones you love. Press and hold the ones you don\u{2019}t.", "Toque uma vez nos artistas que você gosta e duas nos que adora. Segure os que não quer.") : tr("Tap once on the genres you like, or twice on the ones you love. Press and hold the ones you don\u{2019}t.", "Toque uma vez nos estilos que você gosta e duas nos que adora. Segure os que não quer.")).font(.geist(15)).foregroundStyle(Color.t2).multilineTextAlignment(.center).lineSpacing(1).padding(.horizontal, 30).padding(.top, 10).padding(.bottom, 12)
             GeometryReader { g in campo.onAppear { arma(g.size) }.onChange(of: artistas) { b = Bolhas(); arma(g.size) }.onChange(of: quantos) { arma(g.size) }.onChange(of: gosto) { velho, novo in if velho != novo, novo == Gosto() || (artistas ? novo.a.isEmpty : novo.g.isEmpty) { arma(g.size) } } }
             ZStack {
@@ -98,10 +98,11 @@ private struct Bolha: View {
         let r = max(0.5, x.r)
         ZStack {
             Circle().fill(Color.rosa)
-            if let i { Image(uiImage: i).resizable().scaledToFill().frame(width: r * 2, height: r * 2).grayscale(1).overlay { Color.rosa.opacity(x.v > 0 ? 0.62 : 0.95).blendMode(.multiply) }.overlay { Color.rosa.opacity(x.v > 0 ? 0.1 : 0.45) }.clipShape(Circle()) }
-            if !x.ic.isEmpty, x.v > 0 { VStack(spacing: r * 0.1) { Image(systemName: x.ic).font(.system(size: r * 0.72, weight: .ultraLight)).opacity(x.v > 1 ? 1 : 0.7).frame(height: r * 0.9); nome } } else { nome.shadow(color: .black.opacity(i == nil ? 0 : 0.35), radius: 3) }
+            // como era: lisa sem escolher, escura e lavada em quem se gosta, e a foto forte em quem se adora
+            if let i, x.v > 0 { Image(uiImage: i).resizable().scaledToFill().frame(width: r * 2, height: r * 2).grayscale(1).contrast(x.v > 1 ? 1.35 : 0.6).brightness(x.v > 1 ? 0.06 : -0.12).overlay { Color.rosa.blendMode(.multiply) }.overlay { LinearGradient(colors: [.clear, .black.opacity(0.4)], startPoint: .center, endPoint: .bottom) }.compositingGroup().clipShape(Circle()).transition(.opacity) }
+            if !x.ic.isEmpty, x.v > 0 { VStack(spacing: r * 0.1) { Image(systemName: x.ic).font(.system(size: r * 0.72, weight: .ultraLight)).opacity(x.v > 1 ? 1 : 0.7).frame(height: r * 0.9); nome } } else if i != nil, x.v > 0 { nome.offset(y: r * 0.6) } else { nome.shadow(color: .black.opacity(i == nil ? 0 : 0.35), radius: 3) }
         }.foregroundStyle(Color(white: 1)).frame(width: r * 2, height: r * 2).contentShape(Circle()).opacity(x.v < 0 ? Double(min(1, r / 30)) : 1)
-            .task(id: x.id) { if foto { i = await Capas.eu.foto(x.id) } }
+            .task(id: x.v > 0) { if foto, x.v > 0, i == nil { i = await Capas.eu.foto(x.id) } }
     }
-    private var nome: some View { Text(x.nome).font(.geist(x.v > 0 ? 13.5 : 12.5, 550)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(maxWidth: max(1, x.r * 1.6)) }
+    private var nome: some View { Text(x.nome).font(.geist(x.v > 0 ? 13 : 12, 550)).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.7).frame(maxWidth: max(1, x.r * 1.6)) }
 }

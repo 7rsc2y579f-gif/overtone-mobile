@@ -47,7 +47,7 @@ struct TocandoAntigo: View {
                 }
                 HStack { Button { if modo == .letra { letra() } else { Caminho.eu.aberto = false } } label: { Circle().fill(Color.papel.opacity(0.62)).frame(width: 24, height: 24).overlay { Image(systemName: "chevron.down").font(.system(size: 13, weight: .medium)).offset(y: 1) }.frame(width: 48, height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityLabel(tr("Close", "Fechar")); Spacer() }.padding(.top, b.top)
                 if modo == .fila { seguir(b.top, b.bottom).transition(.move(edge: .bottom)).zIndex(5) }
-            }.frame(width: W, height: H).background { ZStack { Color.papel; Color.clear.overlay { CapaCheia(c: x.c, lado: 120) }.clipped().blur(radius: 60, opaque: true).saturation(1.55).opacity(Epoca.claro ? 0.5 : 0.42) } }.contentShape(Rectangle())
+            }.frame(width: W, height: H).background { ZStack { Color.papel; Color.clear.overlay { CapaCheia(c: x.c, lado: 120) }.clipped().blur(radius: 60, opaque: true).saturation(1.55).opacity(Epoca.claro ? 0.5 : 0.28) } }.contentShape(Rectangle())
                 .clipped().offset(y: baixa)
                 .gesture(Arrasto(pode: { p, v in v.y > abs(v.x) && (modo == .capa || p.y < b.top + 44 || modo != .fila && p.y > topo + alto + 20) }, anda: { d in baixa = max(0, d.y) }, solta: { f in if let (d, v) = f, d.y > 110 || (d.y > 20 && v.y > 700) { Caminho.eu.aberto = false; return }; withAnimation(.spring(duration: 0.38)) { baixa = 0 } }))
         }.ignoresSafeArea().foregroundStyle(tinta).task(id: x.c) { tom = await Capas.eu.tom(x.c); await Vivas.eu.deixa(x) }

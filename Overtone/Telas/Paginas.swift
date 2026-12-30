@@ -97,7 +97,9 @@ struct PaginaLista: View {
 struct PaginaPlaylist: View {
     let p: Playlist
     @Environment(\.realce) private var realce
-    @State private var arruma = false
+    @State private var modo = EditMode.inactive
+    private var arruma: Bool { modo == .active }
+    private func poeArruma(_ v: Bool) { withAnimation(.easeInOut(duration: 0.25)) { modo = v ? .active : .inactive } }
     @State private var renomeia = false
     @State private var apaga = false
     @State private var nome = ""
@@ -108,23 +110,23 @@ struct PaginaPlaylist: View {
     var body: some View {
         let a = Acervo.eu, l = a.m(p.l)
         List {
-            if Epoca.on { CabecaLista(t: p.n, quem: tr("Playlist by \(Perfil.eu.nome.isEmpty ? "you" : Perfil.eu.nome)", "Playlist de \(Perfil.eu.nome.isEmpty ? "você" : Perfil.eu.nome)"), l: l, fixo: "pl:" + p.id) { Mosaico(l: l, lado: 134, pl: p.id).overlay { if arruma { trocar } } } menu: { menu(a, l) }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) } else { VStack(spacing: 16) { Mosaico(l: l, lado: 200, pl: p.id).overlay { if arruma { trocar } }.sombra(0.4, 22, 12); VStack(spacing: 4) { Text(p.n).font(.geist(22, 700)).multilineTextAlignment(.center); if !l.isEmpty { Text(quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)) } }; if l.isEmpty { Text(tr("Press and hold a song to add it here.", "Segure uma música pra pôr ela aqui.")).font(.geist(15)).foregroundStyle(Color.t2) } else { Trio(l: l, de: p.n, tinta: .black) } }
+            if Epoca.on { CabecaLista(t: p.n, quem: tr("Playlist by \(Perfil.eu.nome.isEmpty ? "you" : Perfil.eu.nome)", "Playlist de \(Perfil.eu.nome.isEmpty ? "você" : Perfil.eu.nome)"), l: l, fixo: "pl:" + p.id, foto: FotosLista.eu.capa(p.id) ?? "") { Mosaico(l: l, lado: 134, pl: p.id).overlay { if arruma { trocar } } } menu: { menu(a, l) }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden) } else { VStack(spacing: 16) { Mosaico(l: l, lado: 200, pl: p.id).overlay { if arruma { trocar } }.sombra(0.4, 22, 12); VStack(spacing: 4) { Text(p.n).font(.geist(22, 700)).multilineTextAlignment(.center); if !l.isEmpty { Text(quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)) } }; if l.isEmpty { Text(tr("Press and hold a song to add it here.", "Segure uma música pra pôr ela aqui.")).font(.geist(15)).foregroundStyle(Color.t2) } else { Trio(l: l, de: p.n, tinta: .black) } }
                 .frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden) }
-            ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Linha(x: x, lado: Epoca.on ? 40 : 48) { Tocador.eu.toca(l, i, de: p.n) }.listRowInsets(EdgeInsets(top: 0, leading: margem, bottom: 0, trailing: margem)).listRowBackground(Color.clear).listRowSeparatorTint(Color.risco).alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] + (Epoca.on ? margem : 0) }.alignmentGuide(.listRowSeparatorLeading) { Epoca.on ? 0 : $0[.listRowSeparatorLeading] } }
+            ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Linha(x: x, lado: Epoca.on ? 40 : 48, arruma: arruma) { if !arruma { Tocador.eu.toca(l, i, de: p.n) } }.listRowInsets(EdgeInsets(top: 0, leading: margem, bottom: 0, trailing: margem)).listRowBackground(Color.clear).listRowSeparatorTint(Color.risco).alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] + (Epoca.on ? margem : 0) }.alignmentGuide(.listRowSeparatorLeading) { Epoca.on ? 0 : $0[.listRowSeparatorLeading] } }
                 .onDelete { s in var n = l.map(\.id); n.remove(atOffsets: s); a.arruma(p, n + somem(l)) }.onMove { de, pra in var n = l.map(\.id); n.move(fromOffsets: de, toOffset: pra); a.arruma(p, n + somem(l)) }
-        }.listStyle(.plain).scrollContentBackground(.hidden).environment(\.editMode, .constant(arruma ? .active : .inactive)).navigationBarTitleDisplayMode(.inline).naCor(FotosLista.eu.capa(p.id) ?? l.first?.c ?? "", pinta: true, lista: true)
+        }.listStyle(.plain).scrollContentBackground(.hidden).environment(\.editMode, $modo).navigationBarTitleDisplayMode(.inline).naCor(FotosLista.eu.capa(p.id) ?? l.first?.c ?? "", pinta: true, lista: true)
         .photosPicker(isPresented: $fotos, selection: $foto, matching: .images).onChange(of: foto) { _, v in guard let v else { return }; foto = nil; Task { if let b = try? await v.loadTransferable(type: Data.self), let i = UIImage(data: b) { FotosLista.eu.poe(p.id, i) } else { Recado.eu.diz(tr("I couldn't open this photo", "Não consegui abrir essa foto")) } } }
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { if arruma { Button { arruma = false } label: { Ic("check", 20) }.accessibilityLabel(tr("Done", "Pronto")) } else if !Epoca.on { Cardapio { menu(a, l) } label: { Ic("dots-three", 22).foregroundStyle(realce ?? .tinta) }.tint(realce ?? .tinta).accessibilityLabel(tr("More", "Mais")) } } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { if arruma { Button { poeArruma(false) } label: { if Epoca.on { Text(tr("Done", "Pronto")).font(.geist(17, 550)).foregroundStyle(Color.rosa) } else { Ic("check", 20) } }.accessibilityLabel(tr("Done", "Pronto")) } else if !Epoca.on { Cardapio { menu(a, l) } label: { Ic("dots-three", 22).foregroundStyle(realce ?? .tinta) }.tint(realce ?? .tinta).accessibilityLabel(tr("More", "Mais")) } } }
         .aviso(tr("Rename", "Mudar o nome"), isPresented: $renomeia) { TextField(tr("Name", "Nome"), text: $nome); Button(tr("Save", "Salvar")) { if !nome.isEmpty { a.muda(p, nome: nome) } }; Button(tr("Cancel", "Cancelar"), role: .cancel) {} }
         .confirma(tr("Delete \(p.n)? The songs stay in your library.", "Apagar \(p.n)? As músicas continuam na biblioteca."), isPresented: $apaga, titleVisibility: .visible) { Button(tr("Delete playlist", "Apagar playlist"), role: .destructive) { _ = Caminho.eu.pilhas[Caminho.eu.aba]?.popLast(); a.apaga(p) } }
     }
     @ViewBuilder private func menu(_ a: Acervo, _ l: [Musica]) -> some View {
-            Button { arruma = true } label: { Label { Text(tr("Edit", "Arrumar")) } icon: { Image("list") } }; Button { nome = p.n; renomeia = true } label: { Label { Text(tr("Rename", "Mudar o nome")) } icon: { Image("pencil-simple") } }
-            Button { fotos = true } label: { Label { Text(tr("Change photo", "Trocar a foto")) } icon: { Image("camera") } }
-            if FotosLista.eu.tem[p.id] != nil { Button { FotosLista.eu.poe(p.id, nil) } label: { Label { Text(tr("Use the covers", "Voltar pras capas")) } icon: { Image("arrow-counter-clockwise") } } }
+            Button { poeArruma(true) } label: { Label { Text(tr("Edit", "Arrumar")) } icon: { Image("list") } }; Button { nome = p.n; renomeia = true } label: { Label { Text(tr("Rename", "Mudar o nome")) } icon: { Image("pencil-simple") } }
+            Button { fotos = true } label: { Label { Text(Epoca.on ? tr("Change Photo", "Trocar a foto") : tr("Change photo", "Trocar a foto")) } icon: { Image("camera") } }
+            if FotosLista.eu.tem[p.id] != nil { Button { FotosLista.eu.poe(p.id, nil) } label: { Label { Text(Epoca.on ? tr("Use the Covers", "Voltar pras capas") : tr("Use the covers", "Voltar pras capas")) } icon: { Image("arrow-counter-clockwise") } } }
             MenuLista(l: l, nome: p.n, fixo: "pl:" + p.id)
-            if a.playlists.count > 1, !l.isEmpty { Cardapio { ForEach(a.playlists.filter { $0.id != p.id && !$0.l.isEmpty }.prefix(20)) { o in Button(o.n) { Tocador.eu.junta(l, a.m(o.l), de: "\(p.n) + \(o.n)") } } } label: { Label { Text(tr("Mix with another", "Misturar com outra")) } icon: { Image("intersect") } } }
-            Section { Button(role: .destructive) { apaga = true } label: { Label { Text(tr("Delete playlist", "Apagar playlist")) } icon: { Image("trash") } } }
+            if a.playlists.count > 1, !l.isEmpty { Cardapio { ForEach(a.playlists.filter { $0.id != p.id && !$0.l.isEmpty }.prefix(20)) { o in Button(o.n) { Tocador.eu.junta(l, a.m(o.l), de: "\(p.n) + \(o.n)") } } } label: { Label { Text(Epoca.on ? tr("Mix with Another", "Misturar com outra") : tr("Mix with another", "Misturar com outra")) } icon: { Image("intersect") } } }
+            Section { Button(role: .destructive) { apaga = true } label: { Label { Text(Epoca.on ? tr("Delete Playlist", "Apagar playlist") : tr("Delete playlist", "Apagar playlist")) } icon: { Image("trash") } } }
     }
     /// As que estão na playlist mas não na biblioteca de agora: arrumar a lista não pode apagar elas.
     private func somem(_ l: [Musica]) -> [String] { let ja = Set(l.map(\.id)); return p.l.filter { !ja.contains($0) } }
@@ -162,22 +164,27 @@ struct PaginaArtista: View {
     let o: Artista
     @State private var foto: UIImage?
     @State private var tudo = false
+    @State private var passou = false
+    @Environment(\.realce) private var realce
     var body: some View { if Epoca.on { antiga } else { nova } }
     /// No antigo: o nome, os botões, as mais tocadas e cada álbum aberto com as suas faixas.
     private var antiga: some View {
         let a = Acervo.eu, l = a.musicas(de: o), al = a.albuns.filter { $0.a == o.n }.sorted { $0.y > $1.y }, feat = o.so ? [] : a.m(o.pa)
-        return ScrollView {
+        return ZStack(alignment: .top) { ScrollView {
             LazyVStack(spacing: 0) {
                 Color.clear.frame(height: 300).overlay { if let foto { Image(uiImage: foto).resizable().scaledToFill() } else { CapaCheia(c: o.c, lado: 720) } }.clipped().overlay { LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0), .init(color: .clear, location: 0.35), .init(color: .clear, location: 0.55), .init(color: .black.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom) }
                     .overlay(alignment: .bottom) { HStack(alignment: .bottom) { Text(o.n).font(.geist(26, 300)).foregroundStyle(Color(white: 1)).lineLimit(2); Spacer(); Cardapio(c: o.c, t: o.n, s: quantas(l.count)) { Button { Tocador.eu.estacao(l, o.n) } label: { Text(tr("Artist station", "Rádio do artista")) }; MenuLista(l: l, nome: o.n, fixo: "ar:" + o.n) } label: { Pontos(cor: Color(white: 1)).frame(height: 30) }.accessibilityLabel(tr("More", "Mais")) }.padding(.horizontal, margem).padding(.bottom, 9) }
                 VStack(spacing: 0) { LinhaMistura(l: l, de: o.n); Traco(recuo: 0).padding(.trailing, -margem) }.padding(.horizontal, margem)
                 Cabeca(t: tr("Top songs", "Mais tocadas")).padding(.top, 18).padding(.bottom, 4)
                 ForEach(Array(l.prefix(tudo ? 500 : 5).enumerated()), id: \.element.id) { i, x in if i > 0 { Traco(recuo: margem) }; Linha(x: x, sub: x.al, lado: 41) { Tocador.eu.toca(l, i, de: o.n) }.padding(.horizontal, margem) }
-                if l.count > 5, !tudo { Button { withAnimation { tudo = true } } label: { Text(tr("See all \(l.count)", "Ver todas as \(l.count)")).font(.geist(15)).foregroundStyle(Color.rosa).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, margem).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()) }
+                if l.count > 5, !tudo { Button { withAnimation { tudo = true } } label: { Text(tr("See all \(l.count)", "Ver todas as \(l.count)")).font(.geist(15)).foregroundStyle(realce ?? .rosa).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, margem).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()) }
                 if !al.isEmpty { Cabeca(t: tr("Albums", "Álbuns")).padding(.top, 20).padding(.bottom, 6); Traco(recuo: 0); ForEach(al) { AlbumAberto(o: $0) } }
                 if !feat.isEmpty { Cabeca(t: tr("Appears on", "Participa em")).padding(.top, 24); Colunas(l: feat, de: o.n).padding(.top, 2) }
             }.padding(.bottom, 24)
-        }.ignoresSafeArea(edges: .top).naCor(o.c, pinta: true, faixa: false).transformPreference(Pinta.self) { $0?.barra = [1, 1, 1] }.task { foto = await Capas.eu.foto(o.n) }.modifier(Topo(l: l, nome: o.n, fixo: "ar:" + o.n, texto: o.n))
+        }.ignoresSafeArea(edges: .top).onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 205 } action: { _, v in withAnimation(.easeOut(duration: 0.18)) { passou = v } }
+            if passou { Rectangle().fill(.tinto.opacity(0.18)).frame(height: 0.5).background { Paleta.cor((Paleta.prontas[o.c] ?? Paleta()).fundo).ignoresSafeArea(edges: .top) }.transition(.opacity) }
+        }.toolbar { ToolbarItem(placement: .principal) { Text(o.n).font(.geist(17, 550)).foregroundStyle(realce ?? .tinto).lineLimit(1).opacity(passou ? 1 : 0).accessibilityHidden(!passou) } }
+            .naCor(o.c, pinta: true, faixa: false).transformPreference(Pinta.self) { if !passou { $0?.barra = [1, 1, 1] } }.task { foto = await Capas.eu.foto(o.n) }.modifier(Topo(l: l, nome: o.n, fixo: "ar:" + o.n, texto: o.n))
     }
     private var nova: some View {
         let a = Acervo.eu, l = a.musicas(de: o), al = a.albuns.filter { $0.a == o.n }.sorted { $0.y > $1.y }, feat = o.so ? [] : a.m(o.pa)

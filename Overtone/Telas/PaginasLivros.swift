@@ -398,9 +398,10 @@ struct ChaveVoz: View {
 struct AjusteLivros: View {
     var body: some View {
         let e = Livros.eu
-        Section { if e.temChave { LabeledContent(tr("Google key", "Chave do Google"), value: tr("Saved", "Guardada")); LabeledContent(tr("Free requests left today", "Pedidos grátis que sobram hoje"), value: "\(Cota.sobra)"); Button(tr("Remove key", "Tirar a chave"), role: .destructive) { e.poeChave(nil) } } else { Button(tr("Add your Google key", "Pôr a sua chave do Google")) { Caminho.eu.chaveVoz = true } } }
-            header: { Text("Audiobooks").textCase(nil) } footer: { Text(tr("Each request records about 5 minutes. While a book plays, the next part is recorded even with the screen off. To record ahead without listening, keep the app open.", "Cada pedido grava uns 5 minutos. Com um livro tocando, o próximo trecho grava até com a tela apagada. Pra gravar na frente sem ouvir, deixe o app aberto.")) }
+        Section { if e.temChave { dado(tr("Google key", "Chave do Google"), tr("Saved", "Guardada")); dado(tr("Free requests left today", "Pedidos grátis que sobram hoje"), "\(Cota.sobra)"); Button(role: .destructive) { e.poeChave(nil) } label: { Text(tr("Remove key", "Tirar a chave")).foregroundStyle(Epoca.on ? Color.rosa : .red) } } else { Button(tr("Add your Google key", "Pôr a sua chave do Google")) { Caminho.eu.chaveVoz = true } } }
+            header: { if !Epoca.on { Text("Audiobooks").textCase(nil) } } footer: { Text(tr("Each request records about 5 minutes. While a book plays, the next part is recorded even with the screen off. To record ahead without listening, keep the app open.", "Cada pedido grava uns 5 minutos. Com um livro tocando, o próximo trecho grava até com a tela apagada. Pra gravar na frente sem ouvir, deixe o app aberto.")).font(.geist(13)).foregroundStyle(Color.t2) }
     }
+    private func dado(_ t: String, _ v: String) -> some View { HStack { Text(t); Spacer(minLength: 8); Text(v).foregroundStyle(Color.t2) } }
 }
 
 // MARK: a barra de baixo e o Início

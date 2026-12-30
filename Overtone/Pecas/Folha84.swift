@@ -78,7 +78,7 @@ private struct LinhaAcao: PrimitiveButtonStyle {
     private struct Cara: ButtonStyle {
         let lista: Bool
         func makeBody(configuration c: Configuration) -> some View {
-            Group { if lista { c.label.font(.geist(16)).foregroundStyle(.tinto.opacity(0.82)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(minHeight: 50) } else { c.label.labelStyle(.titleOnly).font(.geist(20)).foregroundStyle(Color.rosa).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 44) } }.background(.tinto.opacity(c.isPressed ? 0.12 : 0)).contentShape(Rectangle())
+            Group { if lista { c.label.font(.geist(16)).foregroundStyle(.tinto.opacity(0.82)).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 10).frame(minHeight: 50) } else { c.label.labelStyle(.titleOnly).font(.geist(20.5)).foregroundStyle(Color.rosa).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 44) } }.background(.tinto.opacity(c.isPressed ? 0.12 : 0)).contentShape(Rectangle())
         }
     }
 }

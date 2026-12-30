@@ -8,7 +8,7 @@ private struct LinhaAjuste: View {
 }
 private extension View {
     /// O jeito de todas as páginas de ajustes: vidro escuro sobre a cor da página.
-    func ajustes(_ t: String) -> some View { emGrupos().navigationTitle(t).navigationBarTitleDisplayMode(.inline).textCase(nil).naCorDeAgora() }
+    func ajustes(_ t: String) -> some View { emGrupos().contentMargins(.top, Epoca.on ? 18 : nil, for: .scrollContent).navigationTitle(t).navigationBarTitleDisplayMode(.inline).textCase(nil).naCorDeAgora() }
 }
 private func alto(_ t: String) -> some View { TituloGrupo(t: t) }
 private func pe(_ t: String) -> some View { Text(t).font(.geist(13)).foregroundStyle(Color.t2) }
@@ -22,10 +22,11 @@ private struct Conta84: View {
         Folha { Group {
             Section { NavigationLink(value: Rota.ajuste(.perfil)) { HStack(spacing: 8) { Rosto(lado: 56); Text(nome.isEmpty ? tr("Your name", "Seu nome") : nome).font(.geist(17)).lineLimit(1); Spacer(minLength: 0) }.padding(.vertical, 2) } }
             Section {
-                NavigationLink(value: Rota.ajuste(.tudo)) { LinhaAjuste(ic: "gear-six", t: tr("Settings", "Ajustes")) }
+                Button { gostos = true } label: { HStack { LinhaAjuste(ic: "heart", t: tr("Choose Artists For You", "Escolher artistas pra você")); Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.t3) }.contentShape(Rectangle()) }.buttonStyle(.plain)
                 NavigationLink(value: Rota.amigosAjustes) { LinhaAjuste(ic: "users", t: tr("Friends", "Amigos"), v: g.l.isEmpty ? "" : "\(g.l.count)") }
+                NavigationLink(value: Rota.ajuste(.tudo)) { LinhaAjuste(ic: "gear-six", t: tr("Settings", "Ajustes")) }
             }
-            Section { rosa(tr("Choose Artists For You", "Escolher artistas pra você")) { gostos = true }; rosa(tr("Your Month", "Seu mês")) { Caminho.eu.vai(.mes) }; rosa(tr("Turn Into an iPod", "Virar um iPod")) { Ipod.eu.entra() } }
+            Section { rosa(tr("Your Month", "Seu mês")) { Caminho.eu.vai(.mes) }; rosa(tr("Turn Into an iPod", "Virar um iPod")) { Ipod.eu.entra() } }
         }.listRowBackground(Color.linhaLista).listRowSeparatorTint(Color.risco) }.listSectionSpacing(36).contentMargins(.top, 16, for: .scrollContent).scrollIndicators(.hidden).ajustes(tr("Account", "Conta")).fullScreenCover(isPresented: $gostos) { TelaGostos() }
             .comBarra { ZStack { NomeBarra(t: tr("Account", "Conta")); HStack { Spacer(); Button { Caminho.eu.aba = Caminho.eu.antes } label: { Text(tr("Done", "Pronto")).font(.geist(17, 550)).foregroundStyle(Color.rosa).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(.plain) } }.padding(.horizontal, 8).frame(height: 44).background { VidroAntigo().ignoresSafeArea(edges: .top) }.overlay(alignment: .bottom) { Rectangle().fill(.tinto.opacity(0.3)).frame(height: 0.5) } }
     }

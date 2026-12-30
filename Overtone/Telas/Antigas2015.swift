@@ -300,7 +300,7 @@ struct CabecaAlbum: View {
 struct GenerosAntigos: View { var body: some View { let a = Acervo.eu; LazyVStack(spacing: 0) { ForEach(a.generos) { g in Fileira(r: .genero(g.k), c: g.c, t: g.t, s: quantas(g.l.count)) { MenuLista(l: a.m(g.l), nome: g.t, fixo: "ge:" + g.k) } } } } }
 /// O alto de uma playlist: a arte, o nome fino, quem fez, e os botões na linha de baixo.
 struct CabecaLista<A: View, M: View>: View {
-    let t, quem: String, l: [Musica]; var fixo = "", sobre = ""
+    let t, quem: String, l: [Musica]; var fixo = "", sobre = "", foto = ""
     @ViewBuilder let arte: () -> A
     @ViewBuilder let menu: () -> M
     @Environment(\.realce) private var realce
@@ -316,7 +316,7 @@ struct CabecaLista<A: View, M: View>: View {
                     Spacer(minLength: 0)
                     HStack(spacing: 0) {
                         if !l.isEmpty { Button { Caminho.eu.poeEm = l } label: { Image(systemName: "plus").font(.system(size: 21, weight: .light)).frame(width: 40, height: 30, alignment: .leading).contentShape(Rectangle()) }.buttonStyle(Toque()).foregroundStyle(cor).accessibilityLabel(tr("Add to Playlist", "Pôr numa playlist")); Spacer(minLength: 0); if !fixo.isEmpty { Fixa84(k: fixo, cor: cor); Spacer(minLength: 0) }; if vai { Button { b.para(ids) } label: { Text(tr("Stop download", "Parar de baixar")).font(.geist(12)).foregroundStyle(cor).frame(height: 30).contentShape(Rectangle()) }.buttonStyle(Toque()) }; Spacer(minLength: 0); Button { envia(t) } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 19, weight: .light)).foregroundStyle(cor).frame(width: 44, height: 30).offset(y: -2).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Share", "Enviar")) }
-                        Cardapio(c: l.first?.c ?? "", t: t, s: quantas(l.count), menu: menu) { Pontos(cor: cor).frame(height: 30) }.accessibilityLabel(tr("More", "Mais"))
+                        Cardapio(c: foto.isEmpty ? l.first?.c ?? "" : foto, t: t, s: quantas(l.count), menu: menu) { Pontos(cor: cor).frame(height: 30) }.accessibilityLabel(tr("More", "Mais"))
                     }
                 }.frame(maxWidth: .infinity, minHeight: 134, alignment: .leading)
             }.padding(.bottom, 16)
