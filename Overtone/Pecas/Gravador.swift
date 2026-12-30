@@ -12,7 +12,7 @@ struct Gravador: View {
             ZStack(alignment: .topLeading) {
                 Image(uiImage: Figuras.placa(g.size.width))
                 carretel(98, 1 - p, anda, k); carretel(262, p, anda, k)
-                Fita(e: Self.raio(1 - p), d: Self.raio(p)).stroke(Color(red: 0.33, green: 0.21, blue: 0.13), lineWidth: 1.8 * k)
+                Tira(e: Self.raio(1 - p), d: Self.raio(p)).stroke(Color(red: 0.33, green: 0.21, blue: 0.13), lineWidth: 1.8 * k)
                 Image(uiImage: Figuras.frente(g.size.width))
                 Text(m.nomeCap).font(.custom("Georgia-Bold", size: 13.5 * k)).foregroundStyle(Color(red: 0.18, green: 0.14, blue: 0.09)).lineLimit(1).minimumScaleFactor(0.75).frame(width: 116 * k, height: 21 * k).position(x: 180 * k, y: 202 * k)
                 contador(k).offset(x: 24 * k, y: 239 * k)
@@ -72,7 +72,7 @@ struct Tecla: ButtonStyle {
     }
 }
 
-private struct Fita: Shape {
+private struct Tira: Shape {
     let e: CGFloat, d: CGFloat
     func path(in r: CGRect) -> Path {
         let k = r.width / Gravador.base.width; var p = Path()
@@ -108,9 +108,9 @@ private struct Giro: UIViewRepresentable {
     private static var ja: [String: UIImage] = [:]
     static func solta() { ja = [:] }
     private static func guarda(_ n: String, _ t: CGSize, _ f: (CGContext) -> Void) -> UIImage { if let x = ja[n] { return x }; let i = UIGraphicsImageRenderer(size: t).image { f($0.cgContext) }; ja[n] = i; return i }
-    private static func cor(_ v: CGFloat, _ a: CGFloat = 1) -> UIColor { UIColor(red: v, green: v * 0.945, blue: v * 0.83, alpha: a) }
-    private static func rampa(_ c: CGContext, _ p: UIBezierPath, _ l: [(UIColor, CGFloat)], _ a: CGPoint, _ b: CGPoint) { c.saveGState(); c.addPath(p.cgPath); c.clip(using: p.usesEvenOddFillRule ? .evenOdd : .winding); c.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: l.map { $0.0.cgColor } as CFArray, locations: l.map { $0.1 })!, start: a, end: b, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]); c.restoreGState() }
-    private static func bola(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> UIBezierPath { UIBezierPath(arcCenter: CGPoint(x: x, y: y), radius: r, startAngle: 0, endAngle: 2 * .pi, clockwise: true) }
+    nonisolated private static func cor(_ v: CGFloat, _ a: CGFloat = 1) -> UIColor { UIColor(red: v, green: v * 0.945, blue: v * 0.83, alpha: a) }
+    nonisolated private static func rampa(_ c: CGContext, _ p: UIBezierPath, _ l: [(UIColor, CGFloat)], _ a: CGPoint, _ b: CGPoint) { c.saveGState(); c.addPath(p.cgPath); c.clip(using: p.usesEvenOddFillRule ? .evenOdd : .winding); c.drawLinearGradient(CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: l.map { $0.0.cgColor } as CFArray, locations: l.map { $0.1 })!, start: a, end: b, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation]); c.restoreGState() }
+    nonisolated private static func bola(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> UIBezierPath { UIBezierPath(arcCenter: CGPoint(x: x, y: y), radius: r, startAngle: 0, endAngle: 2 * .pi, clockwise: true) }
     static func placa(_ w: CGFloat) -> UIImage {
         let k = w / Gravador.base.width; return guarda("p\(w)", CGSize(width: w, height: Gravador.base.height * k)) { c in
             c.scaleBy(x: k, y: k); let W: CGFloat = 360, H: CGFloat = 290; var s = SystemRandomNumberGenerator()
