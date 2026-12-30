@@ -15,9 +15,9 @@ struct Trio: View {
         let b = Baixados.eu, ids = l.map(\.id), tem = b.todas(ids), vai = b.andando(ids)
         if Epoca.on { HStack(spacing: 10) { Contorno(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: de) }; Contorno(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: de) }; Contorno(ic: tem ? "check" : vai ? "x" : "arrow-down", t: tem ? tr("Downloaded", "Baixado") : vai ? tr("Stop", "Parar") : tr("Download", "Baixar")) { if vai { b.para(ids) } else if !tem { b.baixa(l) } } }.disabled(l.isEmpty) } else {
         HStack(spacing: 14) {
-            BotaoIc(ic: "shuffle", nome: tr("Shuffle", "Misturar"), tam: 21, area: 48) { Tocador.eu.mistura(l, de: de) }.background(Color.tinto.opacity(0.14), in: .circle)
-            Button { Tocador.eu.toca(l, de: de) } label: { HStack(spacing: 8) { Ic("play-fill", 16); Text(tr("Play", "Tocar")).font(.geist(17, 600)) }.foregroundStyle(tinta).frame(width: 162, height: 48).background(.tinto, in: .capsule) }.buttonStyle(Toque(escala: 0.96))
-            BotaoIc(ic: tem ? "check" : vai ? "x" : "arrow-down", nome: tem ? tr("Downloaded", "Baixado") : vai ? tr("Stop download", "Parar de baixar") : tr("Download", "Baixar"), tam: 21, area: 48) { if vai { b.para(ids) } else if !tem { b.baixa(l) } }.background(Color.tinto.opacity(0.14), in: .circle)
+            BotaoIc(ic: "shuffle", nome: tr("Shuffle", "Misturar"), tam: 21, area: 48) { Tocador.eu.mistura(l, de: de) }.placa(0.14, .redondo)
+            Button { Tocador.eu.toca(l, de: de) } label: { HStack(spacing: 8) { Ic("play-fill", 16); Text(tr("Play", "Tocar")).font(.geist(17, 600)) }.foregroundStyle(tinta).frame(width: 162, height: 48).placa(1, .botao) }.buttonStyle(Toque(escala: 0.96))
+            BotaoIc(ic: tem ? "check" : vai ? "x" : "arrow-down", nome: tem ? tr("Downloaded", "Baixado") : vai ? tr("Stop download", "Parar de baixar") : tr("Download", "Baixar"), tam: 21, area: 48) { if vai { b.para(ids) } else if !tem { b.baixa(l) } }.placa(0.14, .redondo)
         }.disabled(l.isEmpty) }
     }
 }
@@ -27,7 +27,7 @@ struct Alto<V: View>: View {
     let c: String, tom: Tom; var foto: UIImage? = nil; var quadrada: Bool? = nil; @ViewBuilder let baixo: () -> V
     var body: some View {
         if quadrada ?? (tom.quadrada || Epoca.on) {
-            VStack(spacing: 20) { Capa(c: c, lado: 240, raio: 10, grande: true).shadow(color: .black.opacity(0.35), radius: 22, y: 12).padding(.top, abaixoDoAlto); baixo() }.frame(maxWidth: .infinity)
+            VStack(spacing: 20) { Capa(c: c, lado: 240, raio: 10, grande: true).sombra(0.35, 22, 12).padding(.top, abaixoDoAlto); baixo() }.frame(maxWidth: .infinity)
         } else {
             VStack(spacing: 0) {
                 Color.clear.containerRelativeFrame(.horizontal).aspectRatio(1.18, contentMode: .fit)
@@ -68,24 +68,24 @@ struct PaginaGrupo: View {
     let o: Grupo
     var body: some View {
         let l = Acervo.eu.m(o.l)
-        Fundo(c: o.c) { tom in VStack(spacing: 20) { Capa(c: o.c, lado: 240, raio: 10, grande: true).shadow(color: .black.opacity(0.35), radius: 22, y: 12); VStack(spacing: 5) { Text(o.t).font(.geist(22, 700)); Text(quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)); Trio(l: l, de: o.t, tinta: tom.fundo).padding(.top, 14) } }.frame(maxWidth: .infinity).padding(.top, 12)
+        Fundo(c: o.c) { tom in if Epoca.on { AltoAntigo { Capa(c: o.c, lado: 118, grande: true) } nomes: { NomeAntigo(t: o.t); SubAntigo(t: quanto(l)) } botoes: { Trio(l: l, de: o.t, tinta: tom.fundo) } } else { VStack(spacing: 20) { Capa(c: o.c, lado: 240, raio: 10, grande: true).sombra(0.35, 22, 12); VStack(spacing: 5) { Text(o.t).font(.geist(22, 700)); Text(quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)); Trio(l: l, de: o.t, tinta: tom.fundo).padding(.top, 14) } }.frame(maxWidth: .infinity).padding(.top, 12) }
             Faixas(l: l, de: o.t) }.modifier(Topo(l: l, nome: o.t, fixo: "mx:" + o.k, texto: o.t))
     }
 }
 struct Faixas: View {
     let l: [Musica], de: String; var gosto = true
-    var body: some View { LazyVStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in if i > 0 { Traco() }; Linha(x: x, gosto: gosto) { Tocador.eu.toca(l, i, de: de) } } }.padding(.horizontal, margem).padding(.top, 22).padding(.bottom, 24) }
+    var body: some View { LazyVStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.element.id) { i, x in if i > 0 { Traco() }; Linha(x: x, gosto: gosto) { Tocador.eu.toca(l, i, de: de) } } }.padding(.horizontal, margem).padding(.top, Epoca.on ? 0 : 22).padding(.bottom, 24) }
 }
 struct PaginaLista: View {
     let titulo, sub: String, l: [Musica]; var coracao = false; var ic = ""
     var body: some View {
         ScrollView {
             if l.isEmpty { Vazio(ic: coracao ? "heart" : "music-notes-simple", t: coracao ? tr("Songs you give a heart show up here", "As que você der um coração aparecem aqui") : tr("Nothing here yet", "Nada aqui ainda")).padding(.top, 80) } else {
-                VStack(spacing: 16) {
+                if Epoca.on { AltoAntigo { if coracao || !ic.isEmpty { ArteIcone(ic: coracao ? "heart-fill" : ic) } else { Mosaico(l: l, lado: 118) } } nomes: { NomeAntigo(t: titulo); SubAntigo(t: quanto(l)); if !coracao { SubAntigo(t: sub) } } botoes: { Trio(l: l, de: titulo, tinta: .black) } } else { VStack(spacing: 16) {
                     if coracao || !ic.isEmpty { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(coracao ? AnyShapeStyle(LinearGradient.coracao) : AnyShapeStyle(Color.chapa)).frame(width: 200, height: 200).overlay { Ic(coracao ? "heart-fill" : ic, 76).foregroundStyle(.tinto) }.shadow(color: .black.opacity(coracao ? 0.35 : 0), radius: 22, y: 12) }
                     VStack(spacing: 4) { Text(titulo).font(.geist(22, 700)); Text([quanto(l), coracao ? "" : sub].filter { !$0.isEmpty }.joined(separator: " · ")).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)) }
                     Trio(l: l, de: titulo, tinta: .black)
-                }.frame(maxWidth: .infinity).padding(.top, 20)
+                }.frame(maxWidth: .infinity).padding(.top, 20) }
                 Faixas(l: l, de: titulo, gosto: !coracao)
             }
         }.naCor(l.first?.c ?? "", coracao ? Tom(h: 0.94, s: 0.5, b: 0.27) : nil).navigationBarTitleDisplayMode(.inline)
@@ -100,7 +100,7 @@ struct PaginaPlaylist: View {
     var body: some View {
         let a = Acervo.eu, l = a.m(p.l)
         List {
-            VStack(spacing: 16) { Mosaico(l: l, lado: 200).shadow(color: .black.opacity(0.4), radius: 22, y: 12); VStack(spacing: 4) { Text(p.n).font(.geist(22, 700)).multilineTextAlignment(.center); if !l.isEmpty { Text(quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)) } }; if l.isEmpty { Text(tr("Press and hold a song to add it here.", "Segure uma música pra pôr ela aqui.")).font(.geist(15)).foregroundStyle(Color.t2) } else { Trio(l: l, de: p.n, tinta: .black) } }
+            VStack(spacing: 16) { Mosaico(l: l, lado: 200).sombra(0.4, 22, 12); VStack(spacing: 4) { Text(p.n).font(.geist(22, 700)).multilineTextAlignment(.center); if !l.isEmpty { Text(quanto(l)).font(.geist(15)).foregroundStyle(.tinto.opacity(0.75)) } }; if l.isEmpty { Text(tr("Press and hold a song to add it here.", "Segure uma música pra pôr ela aqui.")).font(.geist(15)).foregroundStyle(Color.t2) } else { Trio(l: l, de: p.n, tinta: .black) } }
                 .frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden)
             ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Linha(x: x) { Tocador.eu.toca(l, i, de: p.n) }.listRowInsets(EdgeInsets(top: 0, leading: margem, bottom: 0, trailing: margem)).listRowBackground(Color.clear).listRowSeparatorTint(Color.risco).alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] } }
                 .onDelete { s in var n = l.map(\.id); n.remove(atOffsets: s); a.arruma(p, n + somem(l)) }.onMove { de, pra in var n = l.map(\.id); n.move(fromOffsets: de, toOffset: pra); a.arruma(p, n + somem(l)) }
@@ -135,16 +135,33 @@ struct PaginaArtista: View {
     let o: Artista
     @State private var foto: UIImage?
     @State private var tudo = false
-    var body: some View {
+    var body: some View { if Epoca.on { antiga } else { nova } }
+    /// No antigo: o nome, os botões, as mais tocadas e cada álbum aberto com as suas faixas.
+    private var antiga: some View {
         let a = Acervo.eu, l = a.musicas(de: o), al = a.albuns.filter { $0.a == o.n }.sorted { $0.y > $1.y }, feat = o.so ? [] : a.m(o.pa)
-        Fundo(c: o.c) { tom in
+        return ScrollView {
+            LazyVStack(spacing: 0) {
+                AltoAntigo { Capa(c: o.c, lado: 84, raio: 42) } nomes: { Text(o.n).font(.geist(20, 550)).lineLimit(2); SubAntigo(t: [al.isEmpty ? "" : al.count == 1 ? tr("1 album", "1 álbum") : tr("\(al.count) albums", "\(al.count) álbuns"), quanto(l)].filter { !$0.isEmpty }.joined(separator: ", ")) } botoes: {
+                    HStack(spacing: 10) { Contorno(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: o.n) }; Contorno(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: o.n) }; Contorno(ic: "broadcast", t: tr("Radio", "Rádio")) { Tocador.eu.estacao(l, o.n) } }
+                }
+                Cabeca(t: tr("Top songs", "Mais tocadas")).padding(.top, 18).padding(.bottom, 4)
+                ForEach(Array(l.prefix(tudo ? 500 : 5).enumerated()), id: \.element.id) { i, x in if i > 0 { Traco().padding(.leading, margem) }; Linha(x: x, sub: x.al) { Tocador.eu.toca(l, i, de: o.n) }.padding(.horizontal, margem) }
+                if l.count > 5, !tudo { Button { withAnimation { tudo = true } } label: { Text(tr("See all \(l.count)", "Ver todas as \(l.count)")).font(.geist(15)).foregroundStyle(Color.rosa).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, margem).frame(height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()) }
+                if !al.isEmpty { Cabeca(t: tr("Albums", "Álbuns")).padding(.top, 20).padding(.bottom, 6); Traco(recuo: 0); ForEach(al) { AlbumAberto(o: $0) } }
+                if !feat.isEmpty { Cabeca(t: tr("Appears on", "Participa em")).padding(.top, 24); Colunas(l: feat, de: o.n).padding(.top, 2) }
+            }.padding(.bottom, 24)
+        }.naCor(o.c).modifier(Topo(l: l, nome: o.n, fixo: "ar:" + o.n, texto: o.n))
+    }
+    private var nova: some View {
+        let a = Acervo.eu, l = a.musicas(de: o), al = a.albuns.filter { $0.a == o.n }.sorted { $0.y > $1.y }, feat = o.so ? [] : a.m(o.pa)
+        return Fundo(c: o.c) { tom in
             Alto(c: o.c, tom: tom, foto: foto, quadrada: false) {
                 VStack(spacing: 14) {
                     Text(o.n).font(.geist(28, 720)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                     HStack(spacing: 22) {
-                        BotaoIc(ic: "broadcast", nome: tr("Artist station", "Rádio do artista"), tam: 21, area: 48) { Tocador.eu.estacao(l, o.n) }.background(Color.tinto.opacity(0.14), in: .circle)
-                        Button { Tocador.eu.toca(l, de: o.n) } label: { Ic("play-fill", 23).foregroundStyle(tom.fundo).offset(x: 1.5).frame(width: 58, height: 58).background(.tinto, in: .circle) }.buttonStyle(Toque()).accessibilityLabel(tr("Play", "Tocar"))
-                        BotaoIc(ic: "shuffle", nome: tr("Shuffle", "Misturar"), tam: 21, area: 48) { Tocador.eu.mistura(l, de: o.n) }.background(Color.tinto.opacity(0.14), in: .circle)
+                        BotaoIc(ic: "broadcast", nome: tr("Artist station", "Rádio do artista"), tam: 21, area: 48) { Tocador.eu.estacao(l, o.n) }.placa(0.14, .redondo)
+                        Button { Tocador.eu.toca(l, de: o.n) } label: { Ic("play-fill", 23).foregroundStyle(tom.fundo).offset(x: 1.5).frame(width: 58, height: 58).placa(1, .redondo) }.buttonStyle(Toque()).accessibilityLabel(tr("Play", "Tocar"))
+                        BotaoIc(ic: "shuffle", nome: tr("Shuffle", "Misturar"), tam: 21, area: 48) { Tocador.eu.mistura(l, de: o.n) }.placa(0.14, .redondo)
                     }
                 }.padding(.horizontal, 24)
             }

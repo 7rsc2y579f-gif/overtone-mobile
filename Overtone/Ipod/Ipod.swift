@@ -53,6 +53,10 @@ import SwiftUI
         relogio?.cancel(); if !ligado || espera == 0 || Casa.demo { return }; let e = espera
         relogio = Task { try? await Task.sleep(for: .seconds(e)); if !Task.isCancelled { apaga() } }
     }
+    /// A trava de cima: com ela, a roda e a tela não obedecem.
+    var trava = false { didSet { UIImpactFeedbackGenerator(style: .rigid).impactOccurred(); mexeu() } }
+    /// Se o que está em volta da tela é claro: decide a cor da hora e da bateria do iPhone.
+    var claroFora: Bool { cheio ? corpo == 0 : corpo != 0 && !fundoPreto }
     private func apaga() { if apagado || UIApplication.shared.applicationState != .active { return }; brilho = tela?.brightness; apagado = true; tela?.brightness = 0 }
     func acende() { if let b = brilho { tela?.brightness = b; brilho = nil }; apagado = false; mexeu() }
     private var tela: UIScreen? { UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.screen }.first }
@@ -175,7 +179,7 @@ import SwiftUI
 
     /// Abre numa página, pra fotografar.
     func finge(_ q: String) {
-        corpo = q == "ipodpreto" ? 1 : q == "ipodverm" ? 2 : 0; cheio = q == "ipodcheio" || q == "ipodverm"; ligado = true; pilha = [raiz()]
+        corpo = q == "ipodpreto" ? 1 : q == "ipodverm" ? 2 : 0; cheio = q == "ipodcheio" || q == "ipodverm"; ligado = true; trava = q == "ipodtoca"; pilha = [raiz()]
         switch q { case "ipodtoca", "ipodpreto", "ipodcheio": agora(); case "ipodflow", "ipodverm": abreFlow(); case "ipodmusicas": vai(musica()); vai(musicas(tr("Songs", "Músicas")) { Acervo.eu.musicas.sorted { self.antes($0.t, $1.t) } }); pilha[pilha.count - 1].sel = 9; ajeita(); case "ipodajustes": vai(ajustes()); case "ipodalbuns": vai(discos(tr("Albums", "Álbuns")) { Acervo.eu.albuns }); default: break }
     }
 }

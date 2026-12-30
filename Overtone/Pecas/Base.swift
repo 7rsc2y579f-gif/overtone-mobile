@@ -35,7 +35,7 @@ extension Color {
 
 extension ShapeStyle where Self == Color {
     /// A cor do texto: branco no escuro, preto no visual antigo, que é claro.
-    static var tinto: Color { Epoca.on ? Color(red: 0.05, green: 0.05, blue: 0.06) : Color(red: 1, green: 1, blue: 1) }
+    static var tinto: Color { Epoca.claro ? Color(red: 0.05, green: 0.05, blue: 0.06) : Color(red: 1, green: 1, blue: 1) }
     /// O que vai em cima de um botão cheio.
     static var sobre: Color { Epoca.on ? Color(red: 1, green: 1, blue: 1) : Color(red: 0, green: 0, blue: 0) }
 }

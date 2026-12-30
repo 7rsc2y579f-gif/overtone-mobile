@@ -92,13 +92,13 @@ struct AjusteEscutas: View {
         Section {
             if e.ligado { LabeledContent("ListenBrainz", value: e.nome); if !e.espera.isEmpty { LabeledContent(tr("Waiting to be sent", "Esperando pra mandar"), value: "\(e.espera.count)") }; Button(tr("Sign out", "Sair"), role: .destructive) { e.sai() } }
             else { Button(tr("Connect ListenBrainz", "Conectar o ListenBrainz")) { chave = ""; erro = ""; abre = true } }
-        } header: { Text(tr("What you listen to", "O que você ouve")).font(.geist(15, 600)).foregroundStyle(.tinto.opacity(0.85)).textCase(nil) } footer: { Text(e.aviso.isEmpty ? tr("Each song counts at half of it, or at 4 minutes. Without signal it waits here and goes later.", "Cada música conta na metade, ou aos 4 minutos. Sem sinal, ela espera aqui e vai depois.") : e.aviso).font(.geist(13)).foregroundStyle(e.aviso.isEmpty ? Color.t2 : Color(hex: "#ff9b8a")) }
+        } header: { Text(tr("What you listen to", "O que você ouve")).font(.geist(15, 600)).foregroundStyle(.tinto.opacity(0.85)).textCase(nil) } footer: { Text(e.aviso.isEmpty ? tr("Each song counts at half of it, or at 4 minutes. Without signal it waits here and goes later.", "Cada música conta na metade, ou aos 4 minutos. Sem sinal, ela espera aqui e vai depois.") : e.aviso).font(.geist(13)).foregroundStyle(e.aviso.isEmpty ? Color.t2 : Color.alerta) }
         .sheet(isPresented: $abre) {
             VStack(alignment: .leading, spacing: 14) {
                 Text(tr("Connect ListenBrainz", "Conectar o ListenBrainz")).font(.geist(22, 700)); Text(tr("Open your account's settings there, copy the user token and paste it here. It stays only on this iPhone.", "Abra os ajustes da sua conta lá, copie o user token e cole aqui. Ele fica só neste iPhone.")).foregroundStyle(Color.t2)
                 Link(tr("Open the page", "Abrir a página"), destination: URL(string: "https://listenbrainz.org/settings/")!).font(.geist(16, 600))
                 SecureField(tr("Code", "Código"), text: $chave).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).onSubmit(entra).padding(16).background(Color.chapa, in: RoundedRectangle(cornerRadius: 14))
-                if !erro.isEmpty { Text(erro).font(.geist(14)).foregroundStyle(Color(hex: "#ff9b8a")) }
+                if !erro.isEmpty { Text(erro).font(.geist(14)).foregroundStyle(Color.alerta) }
                 Button(action: entra) { ZStack { if indo { ProgressView().tint(Color.sobre) } else { Text(tr("Connect", "Conectar")).font(.geist(17, 600)) } }.frame(maxWidth: .infinity).frame(height: 52).foregroundStyle(.sobre).background(.tinto, in: .capsule) }.buttonStyle(Toque(escala: 0.97)).disabled(indo || chave.isEmpty); Spacer(minLength: 0)
             }.padding(24).modifier(FolhaNaCor()).presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }

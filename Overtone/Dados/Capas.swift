@@ -11,9 +11,9 @@ struct Tom: Sendable, Equatable {
     }
     var h = 0.67, s = 0.15, b = 0.12, forte = Color.marca, quadrada = false
     /// A cor da página, a de cima (mais clara) e a de baixo, que é a da barra. No visual antigo é tudo branco, e a cor fica só nas capas.
-    var fundo: Color { Epoca.on ? Color(white: 1) : Color(hue: h, saturation: s, brightness: b) }
-    var alto: Color { Epoca.on ? Color(white: 1) : Color(hue: h, saturation: s * 0.92, brightness: min(0.46, b * 1.5)) }
-    var baixo: Color { Epoca.on ? Color(white: 0.97) : Color(hue: h, saturation: s, brightness: b * 0.52) }
+    var fundo: Color { Epoca.on ? .papel : Color(hue: h, saturation: s, brightness: b) }
+    var alto: Color { Epoca.on ? .papel : Color(hue: h, saturation: s * 0.92, brightness: min(0.46, b * 1.5)) }
+    var baixo: Color { Epoca.on ? (Epoca.claro ? Color(white: 0.97) : .papel) : Color(hue: h, saturation: s, brightness: b * 0.52) }
 }
 
 @MainActor final class Capas {

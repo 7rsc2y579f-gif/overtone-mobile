@@ -40,11 +40,44 @@ jobs:
           mkdir -p sai/Payload && cp -R build/Build/Products/Release-iphoneos/Overtone.app sai/Payload/ && (cd sai && zip -qry Overtone.ipa Payload) && ls -la sai
       - uses: actions/upload-artifact@v4
         with: { name: Overtone.ipa, path: sai/Overtone.ipa }
-      - name: As telas, com a biblioteca inventada
+  # as telas saem noutra máquina, pra o app não esperar por elas
+  telas:
+    needs: confere
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        id: guardada
+        with: { path: ponte/target, key: "ponte-${{ hashFiles('ponte/Cargo.lock', 'ponte/Cargo.toml', 'ponte/src/**') }}" }
+      - name: A ponte dos amigos
+        if: steps.guardada.outputs.cache-hit != 'true'
+        env: { IPHONEOS_DEPLOYMENT_TARGET: "26.0" }
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable && rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          cd ponte && cargo build --locked --release --lib --target aarch64-apple-ios --target aarch64-apple-ios-sim
+          mkdir -p ../limpa && for t in aarch64-apple-ios aarch64-apple-ios-sim; do mkdir -p ../limpa/$t/release && cp target/$t/release/libponte.a ../limpa/$t/release/; done; rm -rf target && mv ../limpa target
+      - uses: actions/cache/save@v4
+        if: steps.guardada.outputs.cache-hit != 'true'
+        with: { path: ponte/target, key: "${{ steps.guardada.outputs.cache-primary-key }}" }
+      - run: brew install xcodegen && xcodegen generate
+      - name: Pro simulador
         run: |
           set -o pipefail
-          xcodebuild -project Overtone.xcodeproj -scheme Overtone -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:" sim.log | sort -u | head; exit 1; }
-          bash ferramentas/fotos.sh
+          xcodebuild -project Overtone.xcodeproj -scheme Overtone -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.log 2>&1 || { grep -E "error:" sim.log | sort -u | head -80; exit 1; }
+          tar -czf simulador.tgz build/Build/Products/Debug-iphonesimulator/Overtone.app
+      - uses: actions/upload-artifact@v4
+        with: { name: simulador, path: simulador.tgz, retention-days: 1 }
+  fotos:
+    needs: telas
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { parte: [0, 1, 2, 3] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: simulador }
+      - run: tar -xzf simulador.tgz && PARTE=${{ matrix.parte }} DE=4 bash ferramentas/fotos.sh
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: telas, path: telas, if-no-files-found: ignore }
+        with: { name: "telas-${{ matrix.parte }}", path: telas, if-no-files-found: ignore }

@@ -12,25 +12,39 @@ struct TelaIpod: View {
                 if e.apagado { Color.black.contentShape(Rectangle()).onTapGesture { e.acende() }.accessibilityLabel(tr("Wake the screen", "Acender a tela")).accessibilityAddTraits(.isButton) }
             }.frame(width: W, height: H)
         }.ignoresSafeArea().persistentSystemOverlays(e.apagado ? .hidden : .automatic).statusBarHidden(e.apagado || e.cheio)
-        .preferredColorScheme(claroFora ? .light : .dark)
+        .preferredColorScheme(e.claroFora ? .light : .dark)
         .task { await Acervo.eu.abre(); if Casa.demo { Demo.abre() } else { Tocador.eu.lembra(); Prontas.eu.roda() }; e.abre() }.onAppear { Gira.deixa(true); e.abre() }
         .onChange(of: Acervo.eu.musicas.count) { e.atualiza() }.onChange(of: Tocador.eu.atual == nil) { e.atualiza() }.onChange(of: Rede.eu.temRede) { e.atualiza() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in e.acende() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in e.mexeu() }
     }
-    private var claroFora: Bool { let e = Ipod.eu; return e.cheio ? e.corpo == 0 : e.corpo != 0 && !e.fundoPreto }
     /// As medidas são as de um iPhone 11 (414 de largura); `k` acerta pros outros.
     private func empe(_ W: CGFloat, _ H: CGFloat) -> some View {
         let e = Ipod.eu, k = W / 414, m = Metal.de(e.corpo), u = e.cheio ? k : k * 0.886, vidro = CGSize(width: 382 * u, height: (e.cheio ? 330 : 290) * u), roda = e.cheio ? 320 * k : 250 * k
         let topo = e.cheio ? max(48 * k, bordas.top + 2) : (H - 664 * k) / 2 + 24 * k, meio = e.cheio ? H - 266 * k : (H - 664 * k) / 2 + 470 * k
         return ZStack {
             if e.cheio { Aluminio(m: m) } else { fora(m); CorpoSolto(m: m, raio: 32 * k, larga: 396 * k, alta: 664 * k) }
-            Vidro(u: u).frame(width: vidro.width, height: vidro.height).position(x: W / 2, y: topo + vidro.height / 2)
-            Roda(d: roda, m: m).position(x: W / 2, y: meio)
+            Vidro(u: u).frame(width: vidro.width, height: vidro.height).allowsHitTesting(!e.trava).position(x: W / 2, y: topo + vidro.height / 2)
+            Roda(d: roda, m: m).allowsHitTesting(!e.trava).position(x: W / 2, y: meio)
+            Trava(k: k, m: m).position(x: e.cheio ? W - 50 * k : W - 84 * k, y: e.cheio ? 25 * k : (H - 664 * k) / 2 - 5 * k)
         }
     }
     @ViewBuilder private func fora(_ m: Metal) -> some View {
         if Ipod.eu.fundoPreto { Color.black } else { let c = m.claro ? ["#3a3b3f", "#0d0d0f"] : ["#f7f7f9", "#c9c9ce"]; GeometryReader { g in RadialGradient(colors: c.map { Color(hex: $0) }, center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: g.size.height * 0.62) } }
+    }
+}
+
+/// A chavinha de cima do iPod: empurrada pra direita trava tudo e mostra o laranja.
+private struct Trava: View {
+    let k: CGFloat, m: Metal
+    var body: some View {
+        let on = Ipod.eu.trava, w = 46 * k, h = 11 * k
+        Button { withAnimation(.easeOut(duration: 0.16)) { Ipod.eu.trava.toggle() } } label: {
+            ZStack(alignment: on ? .trailing : .leading) {
+                Capsule().fill(on ? Color(hex: "#ff7a1a") : Color(white: 0.16)).overlay(Capsule().strokeBorder(.black.opacity(0.45), lineWidth: 0.8))
+                Capsule().fill(LinearGradient(stops: m.corpo, startPoint: .top, endPoint: .bottom)).overlay(Capsule().strokeBorder(.black.opacity(0.35), lineWidth: 0.6)).frame(width: w * 0.6).padding(1)
+            }.frame(width: w, height: h).frame(width: 74 * k, height: 44).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Hold").accessibilityValue(on ? tr("On", "Ligada") : tr("Off", "Desligada"))
     }
 }
 
@@ -71,6 +85,7 @@ private struct Alto1: View {
         let anda = Livros.eu.ligado ? Livros.eu.quer : Tocador.eu.anda, tem = Livros.eu.ligado || Tocador.eu.atual != nil
         HStack(spacing: 8 * u) {
             Text(t).font(fo(15 * u)).lineLimit(1); Spacer(minLength: 4 * u)
+            if Ipod.eu.trava { Image(systemName: "lock.fill").resizable().scaledToFit().frame(width: 10 * u, height: 12 * u).foregroundStyle(Color(hex: "#5b5f66")) }
             if tem { Image(systemName: anda ? "play.fill" : "pause.fill").resizable().scaledToFit().frame(width: 11 * u, height: 11 * u).foregroundStyle(Color(hex: "#2b7fd0")) }
             let c = CGFloat(carga < 0 ? 1 : carga)
             HStack(spacing: 1 * u) {

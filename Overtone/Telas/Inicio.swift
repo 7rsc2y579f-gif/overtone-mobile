@@ -12,7 +12,7 @@ extension Acervo {
 struct Espera: View {
     var body: some View {
         switch Acervo.eu.estado {
-        case .falhou(let t): VStack(spacing: 18) { Vazio(ic: "wifi-high", t: tr("I couldn't open your library", "Não consegui abrir sua biblioteca"), s: t).frame(maxHeight: 260); Button(tr("Try again", "Tentar de novo")) { Task { await Acervo.eu.abre() } }.font(.geist(16, 600)).padding(.horizontal, 22).frame(height: 44).background(.tinto.opacity(0.14), in: .capsule).buttonStyle(Toque()); NavigationLink(tr("Settings", "Ajustes"), value: Rota.ajustes).foregroundStyle(Color.t2) }.padding(.top, 60)
+        case .falhou(let t): VStack(spacing: 18) { Vazio(ic: "wifi-high", t: tr("I couldn't open your library", "Não consegui abrir sua biblioteca"), s: t).frame(maxHeight: 260); Button(tr("Try again", "Tentar de novo")) { Task { await Acervo.eu.abre() } }.font(.geist(16, 600)).padding(.horizontal, 22).frame(height: 44).placa(0.14, .botao).buttonStyle(Toque()); NavigationLink(tr("Settings", "Ajustes"), value: Rota.ajustes).foregroundStyle(Color.t2) }.padding(.top, 60)
         case .pronto: Vazio(ic: "music-notes-simple", t: tr("Your music folder is empty", "Sua pasta de músicas está vazia"))
         default: ProgressView(tr("Opening your library", "Abrindo sua biblioteca")).padding(.top, 200).frame(maxWidth: .infinity)
         }
@@ -104,7 +104,7 @@ struct Novo: View {
                 LazyVStack(spacing: 14) {
                     Titulo(t: tr("New", "Novo")) { NavigationLink(value: Rota.comprar) { Ic("shopping-bag", 25).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Buy later", "Comprar depois")) }
                     if Epoca.on { VitrineAntiga(l: chegou) } else { Quadros(l: Array(chegou.prefix(9))) }
-                    if chegou.count > 9 { NavigationLink(value: Rota.adicionadas) { Text(tr("See everything that arrived", "Ver tudo que chegou")).font(.geist(15, 600)).frame(maxWidth: .infinity).frame(height: 46).background(.tinto.opacity(0.12), in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.buttonStyle(Toque(escala: 0.98)).padding(.horizontal, margem) }
+                    if chegou.count > 9 { NavigationLink(value: Rota.adicionadas) { Text(tr("See everything that arrived", "Ver tudo que chegou")).font(.geist(15, 600)).frame(maxWidth: .infinity).frame(height: 46).placa(0.12, .cartao(12)) }.buttonStyle(Toque(escala: 0.98)).padding(.horizontal, margem) }
                     if let nunca = a.mixes.first(where: { $0.k == "nunca" }) { Cabeca(t: tr("Never played", "Nunca tocaram"), r: .mix("nunca")).padding(.top, 14); Colunas(l: a.m(nunca.l), de: nunca.t) }
                     if !a.epocas.isEmpty { Cabeca(t: tr("By decade", "Por época")).padding(.top, 14); Fita { ForEach(a.epocas) { o in NavigationLink(value: Rota.epoca(o.k)) { Duotom(c: o.c, t: o.t, cor: o.cor, alto: 104, letra: 20).frame(width: 150) }.buttonStyle(Toque(escala: 0.97)) } } }
                 }.padding(.bottom, 24)

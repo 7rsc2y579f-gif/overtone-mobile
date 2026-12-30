@@ -8,8 +8,9 @@ import SwiftUI
         Epoca.barra()
     }
     @AppStorage("classico") private var classico = false
+    @AppStorage("classicoPreto") private var preto = false
     var body: some Scene {
-        WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(classico ? .light : .dark).tint(classico ? Color.rosa : Color(white: 1)) }
+        WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(Ipod.eu.ligado ? (Ipod.eu.claroFora ? .light : .dark) : classico && !preto ? .light : .dark).tint(classico ? Color.rosa : Color(white: 1)) }
             .onChange(of: fase) { _, f in if f == .background { Livros.eu.salva(); Amigos.eu.segura(true) }; if f == .active, Ipod.eu.ligado { Task { await Acervo.eu.voltou() }; return }; if f == .active { Amigos.eu.segura(false); Amigos.eu.acorda() }; if f == .active, Casa.pronta { Ligados.eu.religa(); Espelho.eu.conta(); Task { await Acervo.eu.voltou(); await Perfil.eu.acerta(); Prontas.eu.roda(); Espaco.confere() } } }
     }
 }
@@ -62,7 +63,7 @@ struct Raiz: View {
     @State private var pronta = Casa.pronta
     var body: some View {
         ZStack {
-            (Epoca.on ? Color(white: 1) : Color(white: 0)).ignoresSafeArea()
+            Color.papel.ignoresSafeArea()
             if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)) } } else { Entrada { pronta = true } }
             if !Ipod.eu.ligado { VStack { MostraRecado().padding(.top, 8); Spacer() } }
             VolumeEscondido().frame(width: 1, height: 1).offset(x: -500)
@@ -146,9 +147,9 @@ struct Entrada: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Spacer(); Text("Overtone").font(.geist(38, 700)); Text(tr("Type your music server's address. It stays only on this iPhone.", "Digite o endereço do seu servidor de músicas. Ele fica só neste iPhone.")).foregroundStyle(Color.t2)
-            TextField("https://", text: $t).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).focused($foco).onSubmit(entra).padding(16).background(Color.chapa, in: RoundedRectangle(cornerRadius: 14)).padding(.top, 10)
-            if !erro.isEmpty { Text(erro).font(.geist(14)).foregroundStyle(Color(hex: "#ff9b8a")) }
-            Button(action: entra) { ZStack { if indo { ProgressView().tint(Color.sobre) } else { Text(tr("Connect", "Conectar")).font(.geist(17, 600)) } }.frame(maxWidth: .infinity).frame(height: 52).foregroundStyle(.sobre).background(.tinto, in: .capsule) }.buttonStyle(Toque(escala: 0.97)).disabled(indo || t.isEmpty)
+            TextField("https://", text: $t).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go).focused($foco).onSubmit(entra).padding(16).placa(0.1, .cartao(14)).padding(.top, 10)
+            if !erro.isEmpty { Text(erro).font(.geist(14)).foregroundStyle(Color.alerta) }
+            Button(action: entra) { ZStack { if indo { ProgressView().tint(Color.sobre) } else { Text(tr("Connect", "Conectar")).font(.geist(17, 600)) } }.frame(maxWidth: .infinity).frame(height: 52).foregroundStyle(.sobre).placa(1, .botao) }.buttonStyle(Toque(escala: 0.97)).disabled(indo || t.isEmpty)
             Spacer(); Spacer()
         }.padding(.horizontal, 28).onAppear { foco = true }
     }
@@ -161,7 +162,7 @@ struct Entrada: View {
 /// Abre direto numa tela, pra fotografar o app com a biblioteca inventada: -demo -tela album
 @MainActor enum Demo {
     static func abre() {
-        let a = Acervo.eu, v = ProcessInfo.processInfo.arguments, c = Caminho.eu; let q = v.firstIndex(of: "-tela").flatMap { $0 + 1 < v.count ? v[$0 + 1] : nil } ?? ""
+        let a = Acervo.eu, v = ProcessInfo.processInfo.arguments, c = Caminho.eu; let q = Demo.modo
         guard let m = a.mixes.first else { return }; let l = a.m(m.l), n = l.firstIndex { q == "lossless" ? !$0.at && $0.bi > 0 : $0.at } ?? 0; Tocador.eu.finge(l, n)
         if q.hasPrefix("ipod") { Ipod.eu.finge(q); return }
         switch q {

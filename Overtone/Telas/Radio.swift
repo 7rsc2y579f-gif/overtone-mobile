@@ -96,8 +96,9 @@ struct Radio: View {
 struct Duas: View {
     let a, b: String
     @Binding var segunda: Bool
-    var body: some View { HStack(spacing: 0) { um(a, !segunda) { segunda = false }; um(b, segunda) { segunda = true } }.padding(3).background(.tinto.opacity(0.13), in: .capsule).animation(.easeOut(duration: 0.2), value: segunda) }
-    private func um(_ t: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.geist(14.5, 600)).lineLimit(1).foregroundStyle(on ? Color.sobre.opacity(0.85) : .tinto.opacity(0.75)).frame(maxWidth: .infinity).frame(height: 34).background(on ? .tinto.opacity(0.92) : .clear, in: .capsule).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
+    var body: some View { if Epoca.on { Segmentos(l: [(false, a), (true, b)], v: $segunda) } else { nova } }
+    private var nova: some View { HStack(spacing: 0) { um(a, !segunda) { segunda = false }; um(b, segunda) { segunda = true } }.padding(3).placa(0.13, .botao).animation(.easeOut(duration: 0.2), value: segunda) }
+    private func um(_ t: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Text(t).font(.geist(14.5, 600)).lineLimit(1).foregroundStyle(on ? Color.sobre.opacity(0.85) : Color.tinta.opacity(0.75)).frame(maxWidth: .infinity).frame(height: 34).placa(on ? 0.92 : 0, .botao).contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
 /// Músicas que a pessoa não tem, de gente parecida com quem ela ouve: um trecho e, se gostar, vai pro Comprar depois.
@@ -108,7 +109,7 @@ private struct Descobertas: View {
             LazyVStack(spacing: 0) {
                 if s.novas.isEmpty { if s.erro.isEmpty && !Casa.demo { ProgressView(tr("Looking for songs like yours", "Procurando músicas parecidas com as suas")).padding(.top, 90) } else { Vazio(ic: "radio", t: tr("Nothing here right now", "Nada por aqui agora"), s: s.erro) } }
                 ForEach(s.novas) { x in LinhaZ(x: x, sub: x.por.isEmpty ? x.a : x.a) }
-                if !s.novas.isEmpty { Button { Task { await s.descobre(outra: true) } } label: { Text(tr("Bring others", "Trazer outras")).font(.geist(15.5, 600)).padding(.horizontal, 22).frame(height: 44).background(.tinto.opacity(0.14), in: .capsule) }.buttonStyle(Toque()).padding(.vertical, 24) }
+                if !s.novas.isEmpty { Button { Task { await s.descobre(outra: true) } } label: { Text(tr("Bring others", "Trazer outras")).font(.geist(15.5, 600)).padding(.horizontal, 22).frame(height: 44).placa(0.14, .botao) }.buttonStyle(Toque()).padding(.vertical, 24) }
             }.padding(.horizontal, margem).padding(.top, 14)
         }.task { if s.novas.isEmpty { await s.descobre() } }.onDisappear { Quero.eu.cala() }
     }

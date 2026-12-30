@@ -35,8 +35,8 @@ struct Faxina: View {
                 ZStack {
                     if i + 1 < l.count { Capa(c: l[i + 1].c, lado: w, raio: 14, grande: true).scaleEffect(0.93 + 0.07 * min(1, abs(dx) / 200)).opacity(0.55) }
                     Capa(c: x.c, lado: w, raio: 14, grande: true)
-                        .overlay(alignment: dx < 0 ? .topTrailing : .topLeading) { Text(dx < 0 ? tr("Goes", "Sai") : tr("Stays", "Fica")).font(.geist(19, 700)).foregroundStyle(.sobre).padding(.horizontal, 16).frame(height: 38).background(.tinto, in: .capsule).padding(16).opacity(min(1, max(0, (abs(dx) - 18) / 60))) }
-                        .shadow(color: .black.opacity(0.35), radius: 22, y: 12).offset(x: dx, y: abs(dx) * 0.05).rotationEffect(.degrees(Double(dx) / 28)).id(x.id)
+                        .overlay(alignment: dx < 0 ? .topTrailing : .topLeading) { Text(dx < 0 ? tr("Goes", "Sai") : tr("Stays", "Fica")).font(.geist(19, 700)).foregroundStyle(.sobre).padding(.horizontal, 16).frame(height: 38).placa(1, .botao).padding(16).opacity(min(1, max(0, (abs(dx) - 18) / 60))) }
+                        .sombra(0.35, 22, 12).offset(x: dx, y: abs(dx) * 0.05).rotationEffect(.degrees(Double(dx) / 28)).id(x.id)
                         .gesture(DragGesture(minimumDistance: 8).onChanged { if !voando { dx = $0.translation.width } }.onEnded { v in let p = v.predictedEndTranslation.width; if abs(v.translation.width) > 90 || abs(p) > 260 { decide(v.translation.width < 0) } else { withAnimation(.spring(duration: 0.35)) { dx = 0 } } })
                 }.frame(maxWidth: .infinity)
                 Spacer(minLength: 14)
@@ -50,12 +50,12 @@ struct Faxina: View {
         }
     }
     private func tocaEssa(_ x: Musica) -> Bool { Tocador.eu.atual == x && Tocador.eu.anda }
-    private func bola(_ i: String, _ n: String, _ p: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 25).frame(width: 62, height: 62).background(.tinto.opacity(p ? 0.08 : 0.16), in: .circle) }.buttonStyle(Toque(escala: 0.92)).accessibilityLabel(n) }
+    private func bola(_ i: String, _ n: String, _ p: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 25).frame(width: 62, height: 62).placa(p ? 0.08 : 0.16, .redondo) }.buttonStyle(Toque(escala: 0.92)).accessibilityLabel(n) }
     private var fim: some View {
         let s = feitas.filter(\.sai), m = s.reduce(0.0) { $0 + Self.mb($1.x) }
         return VStack(spacing: 14) {
             Vazio(ic: "check-circle", t: s.isEmpty ? tr("Nothing left to look at", "Tudo visto") : tr("\(Self.peso(m)) freed", "\(Self.peso(m)) liberados"), s: s.isEmpty ? tr("Songs you rarely play show up here after a month in the library.", "As que quase não tocam aparecem aqui depois de um mês na biblioteca.") : tr("They stay in the server's trash for 30 days.", "Elas ficam 30 dias na lixeira do servidor.")).frame(maxHeight: 280)
-            if !s.isEmpty { Button(tr("Bring them all back", "Devolver todas")) { manda("volta", s.map(\.x.id)); feitas.removeAll { $0.sai } }.font(.geist(16, 600)).padding(.horizontal, 22).frame(height: 46).background(.tinto.opacity(0.14), in: .capsule).buttonStyle(Toque()) }
+            if !s.isEmpty { Button(tr("Bring them all back", "Devolver todas")) { manda("volta", s.map(\.x.id)); feitas.removeAll { $0.sai } }.font(.geist(16, 600)).padding(.horizontal, 22).frame(height: 46).placa(0.14, .botao).buttonStyle(Toque()) }
         }.frame(maxHeight: .infinity)
     }
     private func decide(_ sai: Bool) {
@@ -108,7 +108,7 @@ struct PaginaMes: View {
     }
     @ViewBuilder private func cheio(_ m: Mes, _ x: Musica) -> some View {
         HStack(alignment: .center, spacing: 18) {
-            Capa(c: x.c, lado: 132, raio: 10, grande: true).shadow(color: .black.opacity(0.35), radius: 16, y: 8)
+            Capa(c: x.c, lado: 132, raio: 10, grande: true).sombra(0.35, 16, 8)
             VStack(alignment: .leading, spacing: 5) { Text(m.nome).font(.geist(29, 720)).lineLimit(1).minimumScaleFactor(0.7); Text(horas(m.min * 60)).font(.geist(17, 550)); if let a = m.ar.first { Text(tr("Mostly with \(a.n)", "Quase sempre com \(a.n)")).font(.geist(15)).foregroundStyle(Color.t2).lineLimit(2) } }.frame(maxWidth: .infinity, alignment: .leading)
         }.padding(.horizontal, margem).padding(.top, 20)
         Trio(l: m.l, de: m.nome, tinta: .black).frame(maxWidth: .infinity).padding(.top, 20)
@@ -193,7 +193,7 @@ struct FazCartao: View {
                     HStack(spacing: 12) { arte.frame(width: 50, height: 50).clipShape(RoundedRectangle(cornerRadius: 7)); VStack(alignment: .leading, spacing: 1) { Text(x.t).font(.geist(15.5, 650)); Text(x.a).font(.geist(13.5)).foregroundStyle(.white.opacity(0.7)) }.lineLimit(1) }
                 }.padding(30).frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                VStack(alignment: .leading, spacing: 0) { arte.frame(width: alto ? 300 : 232, height: alto ? 300 : 232).clipShape(RoundedRectangle(cornerRadius: 14)).shadow(color: .black.opacity(0.35), radius: 20, y: 10); Text(x.t).font(.geist(alto ? 25 : 19, 700)).lineLimit(alto ? 2 : 1).padding(.top, alto ? 24 : 14); Text(x.a).font(.geist(alto ? 17 : 14.5)).foregroundStyle(.white.opacity(0.72)).lineLimit(1).padding(.top, 2) }.frame(width: alto ? 300 : 232, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) { arte.frame(width: alto ? 300 : 232, height: alto ? 300 : 232).clipShape(RoundedRectangle(cornerRadius: 14)).sombra(0.35, 20, 10); Text(x.t).font(.geist(alto ? 25 : 19, 700)).lineLimit(alto ? 2 : 1).padding(.top, alto ? 24 : 14); Text(x.a).font(.geist(alto ? 17 : 14.5)).foregroundStyle(.white.opacity(0.72)).lineLimit(1).padding(.top, 2) }.frame(width: alto ? 300 : 232, alignment: .leading)
             }
         }.foregroundStyle(.white)
     }

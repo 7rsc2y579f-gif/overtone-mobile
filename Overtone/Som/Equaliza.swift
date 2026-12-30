@@ -87,9 +87,10 @@ final class FiltroEq {
 }
 
 struct PaginaEq: View {
-    var body: some View {
+    var body: some View { if Epoca.on { EqAntigo() } else { novo } }
+    private var novo: some View {
         let e = Equaliza.eu
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Toggle(isOn: Binding(get: { e.liga }, set: { e.liga = $0 })) { Text(tr("Equalizer", "Equalizador")).font(.geist(17, 600)) }.tint(.green)
                 Group {

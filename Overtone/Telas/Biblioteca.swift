@@ -44,7 +44,7 @@ struct Biblioteca: View {
         }
     }
     private func porta(_ i: String, _ t: String, _ n: Int, _ r: Rota) -> some View {
-        NavigationLink(value: r) { VStack(alignment: .leading, spacing: 8) { HStack { Ic(i, 21); Spacer(); if n > 0 { Text("\(n)").font(.geist(12, 700)).monospacedDigit().foregroundStyle(.sobre.opacity(0.85)).padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20).background(.tinto, in: .capsule) } }.frame(height: 21); Text(t).font(.geist(14, 600)).lineLimit(1).minimumScaleFactor(0.8) }.padding(.horizontal, 12).padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading).background(Color.chapa, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.97))
+        NavigationLink(value: r) { VStack(alignment: .leading, spacing: 8) { HStack { Ic(i, 21); Spacer(); if n > 0 { Text("\(n)").font(.geist(12, 700)).monospacedDigit().foregroundStyle(.sobre.opacity(0.85)).padding(.horizontal, 6).frame(minWidth: 20, minHeight: 20).placa(1, .botao) } }.frame(height: 21); Text(t).font(.geist(14, 600)).lineLimit(1).minimumScaleFactor(0.8) }.padding(.horizontal, 12).padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading).placa(0.1, .cartao(12)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.97))
     }
     private func titulo(_ p: Parte) -> String { switch p { case .albuns: tr("Albums", "Álbuns"); case .artistas: tr("Artists", "Artistas"); case .playlists: "Playlists"; case .musicas: tr("Songs", "Músicas") } }
     private var ordens: [(String, String)]? { parte == .albuns ? TodosAlbuns.ordens : parte == .musicas ? TodasMusicas.ordens : nil }
@@ -54,7 +54,7 @@ struct Ficha: View {
     let t: String, on: Bool; var x = false; let f: () -> Void
     var body: some View { if Epoca.on { antiga } else { nova } }
     private var antiga: some View { let c = Color.tinta; return Button(action: f) { Text(t).font(.geist(13, 550)).lineLimit(1).fixedSize().foregroundStyle(on ? Color.sobre.opacity(0.85) : c).padding(.horizontal, 12).frame(height: 30).background(on ? c : .clear, in: RoundedRectangle(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c, lineWidth: 1)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.95)).accessibilityAddTraits(on ? .isSelected : []) }
-    private var nova: some View { Button(action: f) { HStack(spacing: 6) { Text(t).font(.geist(14.5, 600)).lineLimit(1).fixedSize(); if x { Ic("x", 11).opacity(0.6) } }.foregroundStyle(on ? Color.sobre.opacity(0.85) : .tinto).padding(.horizontal, 14).frame(height: 36).background(.tinto.opacity(on ? 0.94 : 0.14), in: .capsule).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.95)).accessibilityAddTraits(on ? .isSelected : []) }
+    private var nova: some View { Button(action: f) { HStack(spacing: 6) { Text(t).font(.geist(14.5, 600)).lineLimit(1).fixedSize(); if x { Ic("x", 11).opacity(0.6) } }.foregroundStyle(on ? Color.sobre.opacity(0.85) : Color.tinta).padding(.horizontal, 14).frame(height: 36).placa(on ? 0.94 : 0.14, .botao).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.95)).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
 /// Uma coisa fixada: "al:", "ar:", "mx:", "pl:", "m:" e a chave.
@@ -148,7 +148,7 @@ struct Dupla: View {
     let toca, mistura: () -> Void
     init(toca: @escaping () -> Void, mistura: @escaping () -> Void) { self.toca = toca; self.mistura = mistura }
     var body: some View { HStack(spacing: 12) { b("play-fill", tr("Play", "Tocar"), toca); b("shuffle", tr("Shuffle", "Misturar"), mistura) } }
-    private func b(_ i: String, _ t: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 8) { Ic(i, 17); Text(t).font(.geist(16, 600)) }.foregroundStyle(Color.tinta).frame(maxWidth: .infinity).frame(height: Epoca.on ? 36 : 46).background(Epoca.on ? .clear : Color.chapa, in: RoundedRectangle(cornerRadius: 12)).overlay { if Epoca.on { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.tinta, lineWidth: 1) } }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.97)) }
+    private func b(_ i: String, _ t: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 8) { Ic(i, 17); Text(t).font(.geist(16, 600)) }.foregroundStyle(Color.tinta).frame(maxWidth: .infinity).frame(height: Epoca.on ? 36 : 46).placa(Epoca.on ? 0 : 0.1, .cartao(12)).overlay { if Epoca.on { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.tinta, lineWidth: 1) } }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.97)) }
 }
 
 struct TodosArtistas: View {
@@ -176,8 +176,8 @@ struct ListaPlaylists: View {
     var body: some View {
         let a = Acervo.eu
         LazyVStack(spacing: 0) {
-            Button(action: nova) { linha { RoundedRectangle(cornerRadius: 9).fill(.tinto.opacity(0.14)).frame(width: 56, height: 56).overlay { Ic("plus", 22) } } _: { Text(tr("New playlist", "Nova playlist")) } }.buttonStyle(Toque(escala: 0.985))
-            NavigationLink(value: Rota.favoritas) { linha { RoundedRectangle(cornerRadius: 9).fill(Color.coracao).frame(width: 56, height: 56).overlay { Ic("heart-fill", 24).foregroundStyle(.tinto) } } _: { Text(tr("Favorite songs", "Favoritas")) } }.buttonStyle(Toque(escala: 0.985))
+            Button(action: nova) { linha { RoundedRectangle(cornerRadius: Epoca.on ? 2 : 9).fill(.tinto.opacity(Epoca.on ? 0.07 : 0.14)).frame(width: 56, height: 56).overlay { Ic("plus", 22).foregroundStyle(Color.tinta) } } _: { Text(tr("New playlist", "Nova playlist")) } }.buttonStyle(Toque(escala: 0.985))
+            NavigationLink(value: Rota.favoritas) { linha { Group { if Epoca.on { ArteIcone(ic: "heart-fill", lado: 56) } else { RoundedRectangle(cornerRadius: 9).fill(Color.coracao).frame(width: 56, height: 56).overlay { Ic("heart-fill", 24).foregroundStyle(.tinto) } } } } _: { Text(tr("Favorite songs", "Favoritas")) } }.buttonStyle(Toque(escala: 0.985))
             ForEach(a.playlists) { p in NavigationLink(value: Rota.lista(p.id)) { linha { Mosaico(l: a.m(p.l), lado: 56) } _: { VStack(alignment: .leading, spacing: 2) { Text(p.n).lineLimit(1); Text(quanto(a.m(p.l))).font(.geist(13)).foregroundStyle(Color.t2) } } }.buttonStyle(Toque(escala: 0.985)).contextMenu { MenuLista(l: a.m(p.l), nome: p.n, fixo: "pl:" + p.id) } }
         }.padding(.horizontal, margem)
     }
@@ -212,19 +212,11 @@ struct Busca: View {
         let a = Acervo.eu, vazia = q.trimmingCharacters(in: .whitespaces).isEmpty
         VStack(spacing: 0) {
             Titulo(t: tr("Search", "Buscar")) { if p != nil { Menu { Button { Caminho.eu.poeEm = a.m(p?.l ?? []) } label: { Label { Text(tr("Add to playlist", "Pôr numa playlist")) } icon: { Image("playlist") } }; Button { Tocador.eu.noFim(a.m(p?.l ?? [])) } label: { Label { Text(tr("Play last", "Tocar por último")) } icon: { Image("list") } } } label: { Ic("dots-three", 26).frame(width: 44, height: 44).contentShape(Rectangle()) }.accessibilityLabel(tr("More", "Mais")) } }
+            if Epoca.on { campo; Rectangle().fill(Color.risco).frame(height: 0.5) }
             ScrollView {
                 if a.musicas.isEmpty { Espera() } else if vazia { GradeGeneros() } else if let p { lista(p) } else if let r { achado(r) }
-            }.scrollDismissesKeyboard(.immediately).mask { LinearGradient(stops: [.init(color: .black, location: 0.93), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
-            VStack(spacing: 12) {
-                if let p, !vazia { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { ForEach(Array(p.p.enumerated()), id: \.offset) { _, o in Ficha(t: o.nao.isEmpty ? o.n : tr("Didn't find \(o.nao)", "Não achei \(o.nao)"), on: false, x: p.p.count > 1) { tira.append(o.txt) }.opacity(o.tem == 0 ? 0.5 : 1) } }.padding(.horizontal, margem) } }
-                HStack(spacing: 12) {
-                    HStack(spacing: 8) {
-                        TextField("", text: $q, prompt: Text(tr("A name, or a whole request", "Um nome, ou um pedido inteiro")).foregroundStyle(.tinto.opacity(0.5)), axis: .vertical).lineLimit(1...3).focused($foco).autocorrectionDisabled().submitLabel(.search).onChange(of: q) { v, n in if n.contains("\n") { q = n.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces); foco = false } else if v != n { tira = []; sal = 0 } }
-                        if !q.isEmpty { Button { q = ""; foco = true } label: { Ic("x", 14).opacity(0.6).frame(width: 30, height: 30).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Clear", "Limpar")) }
-                    }.font(.geist(16)).padding(.leading, 16).padding(.trailing, 8).frame(minHeight: 46).padding(.vertical, 1).background(.tinto.opacity(0.15), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-                    if let p { Button { foco = false; Tocador.eu.toca(a.m(p.l), de: tr("Your request", "O seu pedido")) } label: { Ic("play-fill", 21).foregroundStyle(.sobre.opacity(0.88)).offset(x: 1).frame(width: 46, height: 46).background(.tinto, in: .circle) }.buttonStyle(Toque()).disabled(p.l.isEmpty).accessibilityLabel(tr("Play", "Tocar")) }
-                }.padding(.horizontal, margem)
-            }.padding(.vertical, 12)
+            }.scrollDismissesKeyboard(.immediately).mask { LinearGradient(stops: [.init(color: .black, location: 0.93), .init(color: Epoca.on ? .black : .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+            if !Epoca.on { campo }
         }.naCorDeAgora().toolbar(.hidden, for: .navigationBar)
         .onChange(of: Caminho.eu.elo, initial: true) { _, e in if !e.isEmpty { q = e; Caminho.eu.elo = "" } }
         .task(id: q + "\u{1}\(sal)\u{1}" + tira.joined(separator: "\u{1}")) {
@@ -232,6 +224,20 @@ struct Busca: View {
             try? await Task.sleep(for: .milliseconds(110)); if Task.isCancelled { return }; if let e = doElo, e.q == q { p = nil; r = Achado(l: e.l, ar: [], al: []); return }; let n = await a.frase(q, sal: sal, tira: tira); if Task.isCancelled { return }
             if let n, !n.p.isEmpty { p = n } else { let v = await a.busca(q); if !Task.isCancelled { p = nil; r = v } }
         }
+    }
+    @ViewBuilder private var campo: some View {
+        let a = Acervo.eu, vazia = q.trimmingCharacters(in: .whitespaces).isEmpty
+            VStack(spacing: 12) {
+                if let p, !vazia { ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) { ForEach(Array(p.p.enumerated()), id: \.offset) { _, o in Ficha(t: o.nao.isEmpty ? o.n : tr("Didn't find \(o.nao)", "Não achei \(o.nao)"), on: false, x: p.p.count > 1) { tira.append(o.txt) }.opacity(o.tem == 0 ? 0.5 : 1) } }.padding(.horizontal, margem) } }
+                HStack(spacing: 12) {
+                    HStack(spacing: 8) {
+                        if Epoca.on { Ic("magnifying-glass", 15).foregroundStyle(Color.t2) }
+                        TextField("", text: $q, prompt: Text(tr("A name, or a whole request", "Um nome, ou um pedido inteiro")).foregroundStyle(.tinto.opacity(0.5)), axis: .vertical).lineLimit(1...3).focused($foco).autocorrectionDisabled().submitLabel(.search).onChange(of: q) { v, n in if n.contains("\n") { q = n.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces); foco = false } else if v != n { tira = []; sal = 0 } }
+                        if !q.isEmpty { Button { q = ""; foco = true } label: { Ic("x", 14).opacity(0.6).frame(width: 30, height: 30).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Clear", "Limpar")) }
+                    }.font(.geist(16)).padding(.leading, Epoca.on ? 9 : 16).padding(.trailing, 8).frame(minHeight: Epoca.on ? 32 : 46).padding(.vertical, 1).placa(0.15, .cartao(23))
+                    if let p { Button { foco = false; Tocador.eu.toca(a.m(p.l), de: tr("Your request", "O seu pedido")) } label: { Ic("play-fill", 21).foregroundStyle(.sobre.opacity(0.88)).offset(x: 1).frame(width: Epoca.on ? 34 : 46, height: Epoca.on ? 34 : 46).placa(1, .redondo) }.buttonStyle(Toque()).disabled(p.l.isEmpty).accessibilityLabel(tr("Play", "Tocar")) }
+                }.padding(.horizontal, margem)
+            }.padding(.vertical, Epoca.on ? 8 : 12)
     }
     /// Troca o link pelo nome da música, com ela já achada se estiver aqui.
     private func segue(_ u: URL) async {

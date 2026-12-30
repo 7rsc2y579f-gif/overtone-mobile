@@ -59,7 +59,7 @@ struct TocandoAntigo: View {
             ScrollView { LazyVStack(spacing: 0) { ForEach(Array(l.enumerated()), id: \.element.id) { i, y in
                 Button { Tocador.eu.toca(l, i, de: o?.t ?? "") } label: { HStack(spacing: 12) { ZStack { if y == x { Ic("play-fill", 11).foregroundStyle(Color.tinta) } else { Text("\(i + 1)").foregroundStyle(.tinto.opacity(0.5)) } }.frame(width: 24); Text(y.t).lineLimit(1); Spacer(minLength: 6); Text(relogio(y.s)).foregroundStyle(.tinto.opacity(0.5)).monospacedDigit() }.font(.geist(15)).padding(.horizontal, 12).frame(height: 42).background(.tinto.opacity(i % 2 == 0 ? 0.05 : 0)).contentShape(Rectangle()) }.buttonStyle(.plain)
             } } }
-        }.frame(width: W, height: W).background(Color(white: 1))
+        }.frame(width: W, height: W).background(Color.papel)
     }
 }
 /// Um lado da capa virando. Cada lado só aparece na metade dele da volta.
@@ -123,7 +123,7 @@ struct BibliotecaAntiga: View {
         return VStack(spacing: 0) {
             ZStack(alignment: .bottom) {
                 Color.clear
-                VStack { Flow(l: alb, foco: $foco, lado: 184, fundo: Color(white: 1)) { i in Caminho.eu.vai(.album(alb[i].k)) }.padding(.top, 18); Spacer(minLength: 0) }
+                VStack { Flow(l: alb, foco: $foco, lado: 184, fundo: Color.papel) { i in Caminho.eu.vai(.album(alb[i].k)) }.padding(.top, 18); Spacer(minLength: 0) }
                 VStack(spacing: 2) {
                     Text(o?.t ?? " ").font(.geist(16, 550)); Text(o?.a ?? " ").font(.geist(13.5)).foregroundStyle(.tinto.opacity(0.6))
                     Trilho(n: alb.count, foco: $foco).padding(.top, 8)
@@ -142,8 +142,8 @@ struct BibliotecaAntiga: View {
 private struct LinhaLisa: ViewModifier { var fundo = Color.clear; func body(content: Content) -> some View { content.listRowInsets(EdgeInsets(top: 3, leading: margem, bottom: 3, trailing: margem)).listRowBackground(fundo).listRowSeparatorTint(fundo == .clear ? Color.risco : .clear) } }
 /// Um botão só de contorno, na cor da página.
 struct Contorno: View {
-    let ic, t: String; var cheio = false; let f: () -> Void
-    var body: some View { let c = Color.tinta; Button(action: f) { HStack(spacing: 6) { Ic(ic, 12); Text(t).font(.geist(13.5, 550)).lineLimit(1) }.foregroundStyle(cheio ? Color.sobre.opacity(0.85) : c).padding(.horizontal, 12).frame(height: 30).background(cheio ? c : .clear, in: RoundedRectangle(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c, lineWidth: 1)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.96)) }
+    let ic, t: String; var cheio = false; var largo = false; let f: () -> Void
+    var body: some View { let c = Color.tinta; Button(action: f) { HStack(spacing: 6) { if !ic.isEmpty { Ic(ic, 12) }; Text(t).font(.geist(13.5, 550)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(cheio ? Color.sobre.opacity(0.85) : c).padding(.horizontal, 12).frame(maxWidth: largo ? .infinity : nil).frame(height: largo ? 34 : 30).background(cheio ? c : .clear, in: RoundedRectangle(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c, lineWidth: 1)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.96)) }
 }
 /// O trilho de metal embaixo das capas: corre a coleção inteira de uma vez.
 private struct Trilho: View {
@@ -188,16 +188,18 @@ struct LadoAntigo: View {
 /// Escolher a cara do app: a de sempre, a antiga, ou virar um iPod.
 struct AjusteVisual: View {
     @State private var antigo = Epoca.on
+    @State private var preto = Epoca.preto
     @State private var icone = UIApplication.shared.alternateIconName != nil
     var body: some View {
         Form { Group {
             Section {
                 Picker(tr("Look", "Visual"), selection: $antigo) { Text("Overtone").tag(false); Text(tr("Classic", "Antigo")).tag(true) }.pickerStyle(.inline).labelsHidden()
-            } header: { Text(tr("Look", "Visual")).font(.geist(15, 600)).foregroundStyle(.tinto.opacity(0.85)).textCase(nil) } footer: { Text(tr("Classic is how the iPhone's music app used to be. Turn the iPhone sideways for Cover Flow.", "O antigo é como o app de música do iPhone era. Vire o iPhone de lado pro Cover Flow.")).font(.geist(13)).foregroundStyle(Color.t2) }
+            } header: { TituloGrupo(t: tr("Look", "Visual")) } footer: { Text(tr("Classic is how the iPhone's music app used to be. Turn the iPhone sideways for Cover Flow.", "O antigo é como o app de música do iPhone era. Vire o iPhone de lado pro Cover Flow.")).font(.geist(13)).foregroundStyle(Color.t2) }
+            if antigo { Section { Picker(tr("Background", "Fundo"), selection: $preto) { Text(tr("White", "Branco")).tag(false); Text(tr("Black", "Preto")).tag(true) }.pickerStyle(.inline).labelsHidden() } header: { TituloGrupo(t: tr("Background", "Fundo")) } }
             Section { Toggle(isOn: $icone) { HStack(spacing: 14) { Image("IconeAntigo").resizable().frame(width: 46, height: 46).clipShape(RoundedRectangle(cornerRadius: 10.5, style: .continuous)); Text(tr("Classic icon", "Ícone antigo")).font(.geist(17)) } }.tint(.green) } footer: { Text(tr("Changes Overtone on your Home Screen.", "Muda o Overtone na sua tela de início.")).font(.geist(13)).foregroundStyle(Color.t2) }
             Section { Button { Ipod.eu.entra() } label: { HStack(spacing: 14) { Mini(); VStack(alignment: .leading, spacing: 2) { Text(tr("Turn into an iPod", "Virar um iPod")).font(.geist(17, 550)); Text(tr("Just music and the click wheel", "Só música e a roda")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 13).foregroundStyle(Color.t3) }.padding(.vertical, 6).contentShape(Rectangle()) }.buttonStyle(.plain) } footer: { Text(tr("To come back: Settings, then Back to Overtone.", "Pra voltar: Ajustes, depois Voltar pro Overtone.")).font(.geist(13)).foregroundStyle(Color.t2) }
-        }.listRowBackground(Color.tinto.opacity(0.09)).listRowSeparatorTint(Color.risco) }.scrollContentBackground(.hidden).contentMargins(.horizontal, margem, for: .scrollContent).navigationTitle(tr("Look", "Visual")).navigationBarTitleDisplayMode(.inline).naCorDeAgora()
-            .onChange(of: antigo) { _, v in Epoca.poe(v) }
+        }.listRowBackground(Color.linhaLista).listRowSeparatorTint(Color.risco) }.emGrupos().navigationTitle(tr("Look", "Visual")).navigationBarTitleDisplayMode(.inline).naCorDeAgora()
+            .onChange(of: antigo) { _, v in Epoca.poe(v) }.onChange(of: preto) { _, v in Epoca.poePreto(v) }
             .onChange(of: icone) { _, v in if v != (UIApplication.shared.alternateIconName != nil) { UIApplication.shared.setAlternateIconName(v ? "AppIconClassic" : nil) { e in if e != nil { Task { @MainActor in icone = UIApplication.shared.alternateIconName != nil } } } } }
     }
 }

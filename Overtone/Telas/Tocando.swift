@@ -152,12 +152,12 @@ struct Controles: View {
             HStack {
                 pe("quotes", tr("Lyrics", "Letra"), modo == .letra) { modo = modo == .letra ? .capa : .letra }; Spacer()
                 Button { onde = true } label: { HStack(spacing: 7) { Ic(t.longe == nil ? (Self.fone(t.saida) ? "headphones" : "airplay") : t.longe!.tipo == "iphone" ? "device-mobile" : "monitor", 24); if let d = t.longe { Text(tr("Playing on \(d.titulo)", "Tocando em \(d.titulo)")).font(.geist(13, 550)).lineLimit(1) } else if Self.fone(t.saida) { Text(t.saida).font(.geist(13, 500)).lineLimit(1) } }.foregroundStyle(.tinto.opacity(t.longe == nil ? 0.78 : 1)).padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Where to play", "Onde tocar"))
-                Spacer(); pe("queue", tr("Queue", "Fila"), modo == .fila) { modo = modo == .fila ? .capa : .fila }.overlay(alignment: .topTrailing) { if modo != .fila, t.misturado || t.repetindo > 0 { Ic(t.repetindo == 2 ? "repeat-once" : t.repetindo == 1 ? "repeat" : "shuffle", 11).padding(4).background(.tinto.opacity(0.28), in: .circle).offset(x: 5, y: -3).allowsHitTesting(false) } }
+                Spacer(); pe("queue", tr("Queue", "Fila"), modo == .fila) { modo = modo == .fila ? .capa : .fila }.overlay(alignment: .topTrailing) { if modo != .fila, t.misturado || t.repetindo > 0 { Ic(t.repetindo == 2 ? "repeat-once" : t.repetindo == 1 ? "repeat" : "shuffle", 11).padding(4).placa(0.28, .redondo).offset(x: 5, y: -3).allowsHitTesting(false) } }
             }.padding(.horizontal, -9).padding(.top, 8)
         }
     }
     static func fone(_ s: String) -> Bool { !s.isEmpty && s != "Alto-falante" && s != "iPhone speaker" }
-    private func pe(_ i: String, _ n: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 24).foregroundStyle(on ? Color.sobre.opacity(0.75) : .tinto.opacity(0.75)).frame(width: 42, height: 42).background(on ? .tinto.opacity(0.82) : .clear, in: .circle) }.buttonStyle(Toque()).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : []) }
+    private func pe(_ i: String, _ n: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Ic(i, 24).foregroundStyle(on ? Color.sobre.opacity(0.75) : Color.tinta.opacity(0.75)).frame(width: 42, height: 42).placa(on ? 0.82 : 0, .redondo) }.buttonStyle(Toque()).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
 struct VistaFila: View {
@@ -165,7 +165,7 @@ struct VistaFila: View {
         let t = Tocador.eu, l = t.seguem
         VStack(alignment: .leading, spacing: 0) {
             if let j = Amigos.eu.junto {
-                HStack(spacing: 12) { Ic("headphones", 20); Text(tr("Listening with \(Amigos.eu.chama(j))", "Ouvindo com \(Amigos.eu.chama(j))")).font(.geist(15, 550)).lineLimit(1); Spacer(); Button(tr("Leave", "Sair")) { Amigos.eu.sai() }.font(.geist(14.5, 600)).padding(.horizontal, 14).frame(height: 34).background(.tinto.opacity(0.18), in: .capsule).buttonStyle(Toque()) }.padding(.horizontal, 14).frame(height: 50).background(.tinto.opacity(0.09), in: RoundedRectangle(cornerRadius: 12, style: .continuous)).padding(.vertical, 14)
+                HStack(spacing: 12) { Ic("headphones", 20); Text(tr("Listening with \(Amigos.eu.chama(j))", "Ouvindo com \(Amigos.eu.chama(j))")).font(.geist(15, 550)).lineLimit(1); Spacer(); Button(tr("Leave", "Sair")) { Amigos.eu.sai() }.font(.geist(14.5, 600)).padding(.horizontal, 14).frame(height: 34).placa(0.18, .botao).buttonStyle(Toque()) }.padding(.horizontal, 14).frame(height: 50).placa(0.09, .cartao(12)).padding(.vertical, 14)
             } else { HStack(spacing: 10) {
                 pilula("shuffle", tr("Shuffle", "Misturar"), tr("Shuffle", "Misturar"), t.misturado) { t.alternaMistura() }; pilula(t.repetindo == 2 ? "repeat-once" : "repeat", tr("Repeat", "Repetir"), tr("Repeat", "Repetir"), t.repetindo > 0) { t.poeRepete((t.repetindo + 1) % 3) }
                 pilula("infinity", tr("Autoplay", "Continuar com parecidas"), tr("Similar", "Parecidas"), t.infinito) { t.infinito.toggle() }; pilula("intersect", tr("Blend songs", "Emendar as músicas"), tr("Blend", "Emendar"), t.transicao) { t.transicao.toggle(); Recado.eu.diz(t.transicao ? tr("Songs blend into each other", "Uma música entra na outra") : tr("Songs play one after the other", "Uma música depois da outra")) }
@@ -184,7 +184,7 @@ struct VistaFila: View {
             }
         }.frame(maxHeight: .infinity)
     }
-    private func pilula(_ i: String, _ n: String, _ curto: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { VStack(spacing: 3) { Ic(i, 19); Text(curto).font(.geist(11, 550)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(.tinto.opacity(on ? 1 : 0.62)).frame(maxWidth: .infinity).frame(height: 50).background(.tinto.opacity(on ? 0.3 : 0.09), in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }.buttonStyle(Toque()).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : []) }
+    private func pilula(_ i: String, _ n: String, _ curto: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { VStack(spacing: 3) { Ic(i, 19); Text(curto).font(.geist(11, 550)).lineLimit(1).minimumScaleFactor(0.8) }.foregroundStyle(.tinto.opacity(on ? 1 : 0.62)).frame(maxWidth: .infinity).frame(height: 50).placa(on ? 0.3 : 0.09, .cartao(12)) }.buttonStyle(Toque()).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
 struct VistaLetra: View {
@@ -196,27 +196,33 @@ struct VistaLetra: View {
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if let l, !l.versos.isEmpty { corre(l) } else if buscou, deitado { VStack(alignment: .leading, spacing: 6) { Text(x.t).font(.geist(34, 700)).lineLimit(3); Text(x.a).font(.geist(20)).foregroundStyle(.tinto.opacity(0.7)) }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading) } else if buscou { Text(tr("No lyrics for this one", "Sem letra pra essa")).font(.geist(18, 500)).foregroundStyle(.tinto.opacity(0.6)).frame(maxWidth: .infinity, maxHeight: .infinity) } else { ProgressView().tint(Color.tinta).frame(maxWidth: .infinity, maxHeight: .infinity) }
-            if l?.pronuncia == true { Button { pron.toggle() } label: { Text("あ").font(.system(size: 17, weight: .semibold)).foregroundStyle(pron ? Color.sobre : .tinto).frame(width: 40, height: 40).background(.tinto.opacity(pron ? 0.85 : 0.18), in: .circle) }.buttonStyle(Toque()).padding(.bottom, 10).accessibilityLabel(tr("Pronunciation", "Pronúncia")) }
+            if l?.pronuncia == true { Button { pron.toggle() } label: { Text("あ").font(.system(size: 17, weight: .semibold)).foregroundStyle(pron ? Color.sobre : Color.tinta).frame(width: 40, height: 40).placa(pron ? 0.85 : 0.18, .redondo) }.buttonStyle(Toque()).padding(.bottom, 10).accessibilityLabel(tr("Pronunciation", "Pronúncia")) }
         }.task(id: x.id) { l = nil; buscou = false; let n = await Acervo.eu.letra(x); if !Task.isCancelled { l = n; buscou = true } }
     }
     private func corre(_ l: Letra) -> some View {
         let s = Relogio.eu.seg + 0.15, n = l.temTempo ? (l.versos.lastIndex { $0.em <= s } ?? -1) : -1
         return ScrollViewReader { r in
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 24) {
+                LazyVStack(alignment: Epoca.on ? .center : .leading, spacing: Epoca.on ? 15 : 24) {
                     Color.clear.frame(height: 20)
                     ForEach(l.versos) { v in Linha1(v: v, on: v.id == n, longe: l.temTempo ? abs(v.id - n) : 0, parado: solto > .now, pron: pron).id(v.id).onTapGesture { if l.temTempo { solto = .distantPast; Tocador.eu.busca(v.em) } } }
                     Color.clear.frame(height: 180)
                 }
             }.simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in solto = .now.addingTimeInterval(3.5) })
             .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.09), .init(color: .black, location: 0.84), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
-            .onChange(of: n) { if n >= 0, solto < .now { withAnimation(.spring(duration: 0.6)) { r.scrollTo(n, anchor: UnitPoint(x: 0, y: 0.3)) } } }.onAppear { if n >= 0 { r.scrollTo(n, anchor: UnitPoint(x: 0, y: 0.3)) } }
+            .onChange(of: n) { if n >= 0, solto < .now { withAnimation(.spring(duration: 0.6)) { r.scrollTo(n, anchor: UnitPoint(x: 0, y: Epoca.on ? 0.45 : 0.3)) } } }.onAppear { if n >= 0 { r.scrollTo(n, anchor: UnitPoint(x: 0, y: Epoca.on ? 0.45 : 0.3)) } }
         }
     }
 }
 private struct Linha1: View {
     let v: Verso, on: Bool, longe: Int, parado: Bool, pron: Bool
-    var body: some View {
+    var body: some View { if Epoca.on { antiga } else { nova } }
+    /// No antigo: centrada e lisa, com o verso de agora em rosa.
+    private var antiga: some View {
+        VStack(spacing: 2) { Text(v.t.isEmpty ? "♪" : v.t).foregroundStyle(on ? Color.rosa : .tinto.opacity(longe == 0 ? 1 : 0.6)); if pron, !v.pronuncia.isEmpty { Text(v.pronuncia).font(.geist(14)).foregroundStyle(on ? Color.rosa.opacity(0.8) : Color.t2) } }
+            .font(.geist(20, on ? 550 : 400)).multilineTextAlignment(.center).frame(maxWidth: .infinity).animation(.easeOut(duration: 0.25), value: on).contentShape(Rectangle())
+    }
+    private var nova: some View {
         VStack(alignment: .leading, spacing: 3) {
             if on, !v.palavras.isEmpty { TimelineView(.periodic(from: .now, by: 1 / 15)) { _ in palavras } } else { Text(v.t.isEmpty ? "♪" : v.t).foregroundStyle(.tinto.opacity(on || longe == 0 ? 1 : 0.42)) }
             if pron, !v.pronuncia.isEmpty { Text(v.pronuncia).font(.geist(17, 500)).foregroundStyle(.tinto.opacity(on ? 0.75 : 0.36)) }
@@ -243,6 +249,6 @@ struct OndeTocar: View {
             HStack(spacing: 14) { bola("airplay", false); VStack(alignment: .leading, spacing: 1) { Text("AirPlay").font(.geist(17, 550)); Text(tr("Speakers, TVs and headphones", "Caixas, TVs e fones")).font(.geist(13.5)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 13).foregroundStyle(Color.t3) }.padding(.vertical, 8).overlay { AirPlay() }.accessibilityElement(children: .contain)
         }.padding(24).frame(maxWidth: .infinity, alignment: .leading) }.modifier(FolhaNaCor()).presentationDetents([.height(min(560, 236 + 64 * CGFloat(g.outros.count) + (t.longe == nil ? 0 : 44)))]).presentationDragIndicator(.visible)
     }
-    private func bola(_ i: String, _ on: Bool) -> some View { Ic(i, 22).foregroundStyle(on ? Color.sobre : .tinto).frame(width: 46, height: 46).background(on ? Color.marca : Color.chapa, in: .circle) }
+    private func bola(_ i: String, _ on: Bool) -> some View { Ic(i, 22).foregroundStyle(on ? Color.sobre : Color.tinta).frame(width: 46, height: 46).placa(on ? 1 : 0.1, .redondo) }
     private func linha(_ i: String, _ t: String, _ s: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 14) { bola(i, on); VStack(alignment: .leading, spacing: 1) { Text(t).font(.geist(17, 550)).foregroundStyle(on ? Color.marca : .tinto); Text(s).font(.geist(13.5)).foregroundStyle(Color.t2).lineLimit(1) }; Spacer(); if on, Tocador.eu.anda { Pulso(anda: true).foregroundStyle(Color.marca) } }.padding(.vertical, 8).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.98)) }
 }
