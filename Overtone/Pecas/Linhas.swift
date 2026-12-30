@@ -13,7 +13,7 @@ struct Pulso: View {
 
 /// Uma música numa lista. Com `n`, mostra o número em vez da capa.
 struct Linha: View {
-    let x: Musica; var n: Int? = nil; var sub: String? = nil; var lado: CGFloat = 48; var gosto = true; var arruma = false; let toca: () -> Void
+    let x: Musica; var n: Int? = nil; var sub: String? = nil; var lado: CGFloat = 48; var gosto = true; let toca: () -> Void
     @Environment(\.realce) private var realce
     var body: some View {
         let agora = Tocador.eu.atual == x, a = Acervo.eu, fraco = Epoca.on ? (realce ?? .tinto).opacity(0.58) : Color.t2
@@ -29,10 +29,10 @@ struct Linha: View {
                     Spacer(minLength: 0)
                     if gosto, !Epoca.on, n == nil, a.favoritas.contains(x.id) { Ic("heart-fill", 11).foregroundStyle(Color.t3) }
                     if !Epoca.on || n == nil || Baixados.eu.indo[x.id] != nil { Chegou(id: x.id) }
-                    if Epoca.on, !arruma, n != nil || lado == 40 { Text(relogio(x.s)).font(.geist(11.5)).monospacedDigit().foregroundStyle(fraco.opacity(0.72)) }
+                    if Epoca.on, n != nil || lado == 40 { Text(relogio(x.s)).font(.geist(11.5)).monospacedDigit().foregroundStyle(fraco.opacity(0.72)) }
                 }.contentShape(Rectangle())
             }.buttonStyle(Toque(escala: 0.985))
-            if !(arruma && Epoca.on) { Cardapio { MenuMusica(x: x) } label: { if Epoca.on { Pontos(cor: realce ?? .rosa) } else { Ic("dots-three", 22).foregroundStyle(Color.t2).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) } }.accessibilityLabel(tr("More", "Mais")) }
+            Cardapio { MenuMusica(x: x) } label: { if Epoca.on { Pontos(cor: realce ?? .rosa) } else { Ic("dots-three", 22).foregroundStyle(Color.t2).frame(width: 40, height: 44, alignment: .trailing).contentShape(Rectangle()) } }.accessibilityLabel(tr("More", "Mais"))
         }
         .padding(.trailing, Epoca.on && n != nil ? 14 : 0).frame(minHeight: n != nil ? (Epoca.on ? 47.5 : 50) : lado + (Epoca.on ? 7.5 : 10))
         .overlay(alignment: .topTrailing) { if Epoca.on, n != nil { CantoBaixada(id: x.id) } }

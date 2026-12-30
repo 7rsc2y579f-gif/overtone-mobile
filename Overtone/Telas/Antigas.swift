@@ -8,20 +8,19 @@ struct TocandoAntigo: View {
     var body: some View {
         let t = Tocador.eu, x = t.atual ?? .sumida(""), a = Acervo.eu, fav = a.favoritas.contains(x.id)
         GeometryReader { g in
-            let W = g.size.width, H = g.size.height, b = bordas, r = Relogio.eu, d = max(1, r.dur), topo: CGFloat = b.top > 30 ? b.top : 0, alto = min(W, H - topo - b.bottom - 330)
+            let W = g.size.width, H = g.size.height, b = bordas, r = Relogio.eu, d = max(1, r.dur), alto = min(W, H - b.bottom - 330)
             ZStack(alignment: .top) {
-                // numa tela alta, a capa começa embaixo da hora: aparece inteira, e os botões ficam juntos como eram
+                // a capa vai até o alto da tela, por trás da hora, como era
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: topo)
                     ZStack {
-                        CapaCheia(c: x.c, lado: Alta.lado, viva: .quadrada).frame(width: W, height: alto).clipped()
+                        CapaCheia(c: x.c, lado: Alta.lado, viva: .quadrada).frame(width: W, height: alto).clipped().overlay(alignment: .top) { LinearGradient(colors: [Color.papel.opacity(0.42), .clear], startPoint: .top, endPoint: .bottom).frame(height: b.top + 14).allowsHitTesting(false) }
                         // tocar na capa mostra a letra por cima dela, e tocar de novo volta
-                        if modo == .letra { Color.black.opacity(0.74); VistaLetra(x: x).padding(.horizontal, margem).padding(.top, b.top - topo + 40).environment(\.colorScheme, .dark).transition(.opacity) }
+                        if modo == .letra { Color.black.opacity(0.74); VistaLetra(x: x).padding(.horizontal, margem).padding(.top, b.top + 40).environment(\.colorScheme, .dark).transition(.opacity) }
                     }.frame(width: W, height: alto).clipped().contentShape(Rectangle()).onTapGesture { letra() }.accessibilityAction(named: Text(tr("Lyrics", "Letra"))) { letra() }
                     Corredor(v: r.seg / d, agulha: true, nome: tr("Position", "Posição")) { t.busca($0 * d) }.padding(.top, -14).zIndex(2)
                     HStack { Text(relogio(r.seg)); Spacer(); Text("-" + relogio(d - r.seg)) }.font(.geist(13)).monospacedDigit().opacity(0.8).padding(.horizontal, 13).padding(.top, 3).padding(.bottom, 16)
                     VStack(spacing: 4) { Letreiro(t: x.t.isEmpty ? " " : x.t, tam: 20, peso: 550); Letreiro(t: x.al.isEmpty ? x.a : x.a + " \u{2014} " + x.al, tam: 15).opacity(0.75) }.padding(.horizontal, 20).contentShape(Rectangle()).onTapGesture { if let o = a.album(x) { Caminho.eu.aberto = false; Caminho.eu.vai(.album(o.k)) } }.accessibilityAddTraits(.isButton).accessibilityHint(tr("Go to Album", "Ir pro álbum"))
-                    Spacer(minLength: 0).frame(maxHeight: 49)
+                    Spacer(minLength: 0).frame(maxHeight: 65)
                     HStack(spacing: 0) {
                         Button { a.favorita(x) } label: { Image(systemName: fav ? "heart.fill" : "heart").font(.system(size: 24, weight: .light)).frame(width: 52, height: 52).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Favorite", "Favoritar")).foregroundStyle(fav ? Color.rosa : tinta).disabled(x.deAmigo); Spacer(minLength: 0)
                         BotaoIc(ic: "skip-back-fill", nome: tr("Back", "Voltar"), tam: 35, area: 60) { t.volta() }; Spacer(minLength: 0)
@@ -29,13 +28,13 @@ struct TocandoAntigo: View {
                         BotaoIc(ic: "skip-forward-fill", nome: tr("Next", "Próxima"), tam: 35, area: 60) { t.proxima() }; Spacer(minLength: 0)
                         Button { withAnimation(.spring(duration: 0.36)) { modo = .fila } } label: { Traco84(q: .fila, alto: 19).frame(width: 52, height: 52).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Up Next", "A seguir"))
                     }.padding(.horizontal, -3)
-                    Spacer(minLength: 0).frame(maxHeight: 36)
+                    Spacer(minLength: 0).frame(maxHeight: 52)
                     HStack(spacing: 8) {
                         Ic("speaker-none", 13).opacity(0.45)
                         Corredor(v: t.longe?.vol ?? Volume.eu.v, direto: true, nome: "Volume") { v in if let q = t.longe { t.volumeLonge(v, q) } else { Volume.eu.poe(v) } }
                         Button { abreOnde84() } label: { Traco84(q: .tela, alto: 18).frame(width: 44, height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Where to Play", "Onde tocar")).foregroundStyle(t.longe == nil ? tinta : .rosa)
                     }.padding(.leading, 32).padding(.trailing, 20)
-                    Spacer(minLength: 0).frame(maxHeight: 36)
+                    Spacer(minLength: 0).frame(maxHeight: 52)
                     HStack(spacing: 0) {
                         Button { Caminho.eu.cartao = x } label: { Image(systemName: "square.and.arrow.up").font(.system(size: 20, weight: .light)).offset(y: -2).frame(width: 46, height: 44).contentShape(Rectangle()) }.buttonStyle(Toque()).accessibilityLabel(tr("Share", "Enviar")); Spacer(minLength: 0)
                         pe(.mistura, tr("Shuffle", "Misturar"), t.misturado) { t.alternaMistura() }; Spacer(minLength: 0)
@@ -49,7 +48,7 @@ struct TocandoAntigo: View {
                 if modo == .fila { seguir(b.top, b.bottom).transition(.move(edge: .bottom)).zIndex(5) }
             }.frame(width: W, height: H).background { ZStack { Color.papel; Color.clear.overlay { CapaCheia(c: x.c, lado: 120) }.clipped().blur(radius: 60, opaque: true).saturation(1.55).opacity(Epoca.claro ? 0.5 : 0.28) } }.contentShape(Rectangle())
                 .clipped().offset(y: baixa)
-                .gesture(Arrasto(pode: { p, v in v.y > abs(v.x) && (modo == .capa || p.y < b.top + 44 || modo != .fila && p.y > topo + alto + 20) }, anda: { d in baixa = max(0, d.y) }, solta: { f in if let (d, v) = f, d.y > 110 || (d.y > 20 && v.y > 700) { Caminho.eu.aberto = false; return }; withAnimation(.spring(duration: 0.38)) { baixa = 0 } }))
+                .gesture(Arrasto(pode: { p, v in v.y > abs(v.x) && (modo == .capa || p.y < b.top + 44 || modo != .fila && p.y > alto + 20) }, anda: { d in baixa = max(0, d.y) }, solta: { f in if let (d, v) = f, d.y > 110 || (d.y > 20 && v.y > 700) { Caminho.eu.aberto = false; return }; withAnimation(.spring(duration: 0.38)) { baixa = 0 } }))
         }.ignoresSafeArea().foregroundStyle(tinta).task(id: x.c) { tom = await Capas.eu.tom(x.c); await Vivas.eu.deixa(x) }
     }
     /// As letras num tom bem escuro da cor da capa; na tela preta, brancas.
