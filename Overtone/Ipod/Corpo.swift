@@ -61,7 +61,7 @@ struct Roda: View {
             Circle().fill(m.roda).overlay(Circle().strokeBorder(.black.opacity(0.16), lineWidth: 0.8))
             Text("MENU").font(.custom("HelveticaNeue-Bold", fixedSize: t * 1.12)).tracking(0.4).offset(y: -d * 0.4)
             Sinal(q: .frente).frame(width: t * 1.75, height: t).offset(x: d * 0.4); Sinal(q: .tras).frame(width: t * 1.75, height: t).offset(x: -d * 0.4); Sinal(q: .toca).frame(width: t * 1.85, height: t).offset(y: d * 0.4)
-            Circle().fill(LinearGradient(stops: m.corpo.reversed(), startPoint: .top, endPoint: .bottom)).overlay { Grao(v: m.grao).clipShape(Circle()) }.overlay(Circle().strokeBorder(.black.opacity(0.2), lineWidth: 0.8)).frame(width: c, height: c).brightness(dedo?.onde == .centro && dedo?.girou == false ? -0.1 : 0)
+            Circle().fill(LinearGradient(stops: m.corpo, startPoint: .top, endPoint: .bottom)).overlay { Grao(v: m.grao * 0.6).clipShape(Circle()) }.overlay(Circle().strokeBorder(.black.opacity(0.2), lineWidth: 0.8)).frame(width: c, height: c).brightness(dedo?.onde == .centro && dedo?.girou == false ? -0.1 : 0)
         }.foregroundStyle(m.tinta).frame(width: d, height: d).contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0).onChanged(anda).onEnded { _ in solta() })
         .accessibilityElement(children: .ignore).accessibilityLabel(tr("Click wheel", "Roda")).accessibilityAdjustableAction { v in Ipod.eu.gira(v == .increment ? 1 : -1, 1) }.accessibilityAction { Ipod.eu.centro() }.accessibilityAction(named: "Menu") { Ipod.eu.menu() }.accessibilityAction(named: Text(tr("Play or pause", "Tocar ou pausar"))) { Ipod.eu.tocaPausa() }

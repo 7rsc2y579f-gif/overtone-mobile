@@ -2,6 +2,13 @@ import SwiftUI
 
 /// O que a capa diz: a cor do fundo da página, e se ela aguenta ocupar a tela inteira.
 struct Tom: Sendable, Equatable {
+    /// A cor da capa clara o bastante pra ler no fundo escuro: roxo e azul escuros ganham branco até dar.
+    static func viva(_ h: Double, _ s: Double, _ b: Double) -> Color {
+        func canal(_ n: Double) -> Double { let k = (n + h * 6).truncatingRemainder(dividingBy: 6); return b - b * s * max(0, min(k, 4 - k, 1)) }
+        let c = [canal(5), canal(3), canal(1)]; func luz(_ m: Double) -> Double { zip(c, [0.2126, 0.7152, 0.0722]).reduce(0) { $0 + pow($1.0 + (1 - $1.0) * m, 2.2) * $1.1 } }
+        var m = 0.0; while m < 0.8, luz(m) < 0.36 { m += 0.04 }
+        return Color(red: c[0] + (1 - c[0]) * m, green: c[1] + (1 - c[1]) * m, blue: c[2] + (1 - c[2]) * m)
+    }
     var h = 0.67, s = 0.15, b = 0.12, forte = Color.marca, quadrada = false
     /// A cor da página, a de cima (mais clara) e a de baixo, que é a da barra.
     var fundo: Color { Color(hue: h, saturation: s, brightness: b) }
@@ -87,7 +94,7 @@ struct Tom: Sendable, Equatable {
         // a borda: lisa ou muito clara, a capa fica melhor inteira, num quadrado
         var borda: [Double] = []; for j in 0..<n { for (x, y) in [(j, 0), (j, n - 1), (0, j), (n - 1, j)] { let c = px(x, y); borda.append(0.3 * c.0 + 0.59 * c.1 + 0.11 * c.2) } }
         let m = borda.reduce(0, +) / Double(borda.count), v = (borda.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(borda.count)).squareRoot()
-        return Tom(h: h, s: min(0.72, s * 0.95), b: min(0.3, max(0.15, b * 0.42)), forte: Color(hue: h, saturation: min(0.8, max(0.25, s)), brightness: max(0.72, b)), quadrada: v < 0.05 || m > 0.8)
+        return Tom(h: h, s: min(0.72, s * 0.95), b: min(0.3, max(0.15, b * 0.42)), forte: Tom.viva(h, min(0.8, max(0.25, s)), max(0.72, b)), quadrada: v < 0.05 || m > 0.8)
     }
 }
 
