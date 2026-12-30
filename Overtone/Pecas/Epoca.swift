@@ -7,7 +7,7 @@ enum Epoca {
     nonisolated(unsafe) private(set) static var preto = UserDefaults.standard.bool(forKey: "classicoPreto")
     static var claro: Bool { on && !preto }
     @MainActor static func poePreto(_ v: Bool) { if preto == v { return }; preto = v; UserDefaults.standard.set(v, forKey: "classicoPreto"); Caminho.eu.visual += 1 }
-    @MainActor static func poe(_ v: Bool) { if on == v { return }; on = v; UserDefaults.standard.set(v, forKey: "classico"); barra(); Caminho.eu.visual += 1; Gira.deixa(v); if !v { Figuras.solta() } }
+    @MainActor static func poe(_ v: Bool) { if on == v { return }; on = v; UserDefaults.standard.set(v, forKey: "classico"); barra(); Caminho.eu.visual += 1; Gira.deixa(v) }
     @MainActor static func barra() {
         let n = UINavigationBarAppearance(); n.configureWithTransparentBackground()
         n.largeTitleTextAttributes = [.font: UIFont.geist(33, 700)]; n.titleTextAttributes = [.font: UIFont.geist(17, 600)]
