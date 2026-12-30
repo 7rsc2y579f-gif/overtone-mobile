@@ -77,7 +77,7 @@ struct Roda: View {
         }
         if q.segurou || q.onde == .centro && !q.girou { return }
         var v = a - q.ang; if v > .pi { v -= 2 * .pi } else if v < -.pi { v += 2 * .pi }; q.ang = a; q.soma += v
-        let passo = 0.26; if abs(q.soma) >= passo {
+        let passo = Ipod.eu.pilha.last?.tipo == .flow ? 0.44 : 0.26; if abs(q.soma) >= passo {
             let n = Int(q.soma / passo), dt = max(0.004, Date.now.timeIntervalSince(q.ultimo)); q.soma -= Double(n) * passo; q.vel = q.girou ? q.vel * 0.6 + 0.4 * Double(abs(n)) / dt : 0; q.ultimo = .now; q.girou = true; segura?.cancel(); dedo = q; Ipod.eu.gira(n, q.vel)
         } else { dedo = q }
     }

@@ -79,7 +79,7 @@ private struct Alto1: View {
             }.accessibilityLabel(tr("Battery \(Int(c * 100))%", "Bateria \(Int(c * 100))%"))
         }.padding(.horizontal, 9 * u).frame(maxHeight: .infinity).foregroundStyle(.black)
         .background(LinearGradient(stops: [.init(color: Color(hex: "#fdfdfd"), location: 0), .init(color: Color(hex: "#d3d6da"), location: 0.55), .init(color: Color(hex: "#b9bdc3"), location: 1)], startPoint: .top, endPoint: .bottom)).overlay(alignment: .bottom) { Rectangle().fill(Color(hex: "#85898f")).frame(height: 0.7) }
-        .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true; le() }.onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in le() }.onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in le() }
+        .onAppear { UIDevice.current.isBatteryMonitoringEnabled = true; le() }.onDisappear { if !Ipod.eu.ligado { UIDevice.current.isBatteryMonitoringEnabled = false } }.onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)) { _ in le() }.onReceive(NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)) { _ in le() }
     }
     private func le() { let d = UIDevice.current; carga = d.batteryLevel; cabo = d.batteryState == .charging || d.batteryState == .full }
 }
@@ -117,7 +117,7 @@ private struct Passeia: View {
         ZStack { Color.black; if !c.isEmpty { FotoFlow(c: c, lado: lado).offset(x: foi ? -lado * 0.09 : lado * 0.09, y: foi ? -lado * 0.05 : lado * 0.05).id(c).transition(.opacity) } }
             .task(id: Acervo.eu.albuns.count) {
                 let l = Acervo.eu.albuns; if l.isEmpty { return }; c = Tocador.eu.atual?.c ?? l.randomElement()?.c ?? ""
-                while !Task.isCancelled { if !quieto { withAnimation(.linear(duration: 9)) { foi.toggle() } }; try? await Task.sleep(for: .seconds(9)); if Task.isCancelled || Ipod.eu.apagado { continue }; if let n = l.randomElement()?.c { withAnimation(.easeInOut(duration: 1)) { c = n } } }
+                while !Task.isCancelled { if Ipod.eu.apagado { try? await Task.sleep(for: .seconds(2)); continue }; if !quieto { withAnimation(.linear(duration: 9)) { foi.toggle() } }; try? await Task.sleep(for: .seconds(9)); if Task.isCancelled || Ipod.eu.apagado { continue }; if let n = l.randomElement()?.c { withAnimation(.easeInOut(duration: 1)) { c = n } } }
             }.accessibilityHidden(true)
     }
 }

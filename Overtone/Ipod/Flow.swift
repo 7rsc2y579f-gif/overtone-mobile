@@ -2,12 +2,13 @@ import SwiftUI
 
 /// Uma capa da fila, com fundo opaco: uma passa na frente da outra.
 struct FotoFlow: View {
-    let c: String, lado: CGFloat
+    let c: String, lado: CGFloat; var nitida = true
     @State private var i: UIImage?
+    @State private var dono = ""
     var body: some View {
-        let q = lado > 110 ? [240, 720] : [240]
+        let q = lado > 110 && nitida ? [240, 720] : [240]
         Color(white: 0.16).overlay { if let v = i ?? melhorJa(c, q) { Image(uiImage: v).resizable().interpolation(.high).scaledToFill() } else { Ic("music-notes-simple", lado * 0.3).foregroundStyle(.white.opacity(0.3)) } }
-            .frame(width: lado, height: lado).clipped().task(id: c) { i = nil; for n in q { if let v = await Capas.eu.pega(c, n), !Task.isCancelled { i = v } } }
+            .frame(width: lado, height: lado).clipped().task(id: c + (nitida ? "+" : "")) { if dono != c { i = nil; dono = c }; for n in q { if let v = await Capas.eu.pega(c, n), !Task.isCancelled { i = v } } }
     }
 }
 /// As capas em volta de um ponto da fila. `p` anda entre uma e outra, e a tela segue.
@@ -21,8 +22,8 @@ private struct Prateleira: View, Animatable {
     private func capa(_ i: Int, _ d: Double) -> some View {
         let c = min(1, max(-1, d)), h = lado * 1.36
         return VStack(spacing: 1) {
-            FotoFlow(c: l[i].c, lado: lado)
-            FotoFlow(c: l[i].c, lado: lado).scaleEffect(y: -1).opacity(0.32).mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.34)) }.frame(height: lado * 0.36 - 1, alignment: .top).clipped().background(fundo)
+            FotoFlow(c: l[i].c, lado: lado, nitida: abs(d) < 2.6)
+            FotoFlow(c: l[i].c, lado: lado, nitida: abs(d) < 2.6).scaleEffect(y: -1).opacity(0.32).mask { LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.34)) }.frame(height: lado * 0.36 - 1, alignment: .top).clipped().background(fundo)
         }.frame(width: lado, height: h).rotation3DEffect(.degrees(-62 * c), axis: (x: 0, y: 1, z: 0), anchor: UnitPoint(x: 0.5, y: 0.37), perspective: 0.55).scaleEffect(1 - 0.16 * abs(c), anchor: UnitPoint(x: 0.5, y: 0.37)).offset(x: lado * (0.68 * c + 0.27 * (d - c))).zIndex(-abs(d)).onTapGesture { tocou(i) }
             .accessibilityElement().accessibilityLabel("\(l[i].t), \(l[i].a)").accessibilityAddTraits(.isButton).accessibilityHidden(abs(d) > 2)
     }
@@ -36,9 +37,9 @@ struct Flow: View {
         Prateleira(p: p, l: l, lado: lado, fundo: fundo) { i in if i == foco { abre(i) } else { foco = i } }
             .frame(maxWidth: .infinity).frame(height: lado * 1.36).contentShape(Rectangle()).clipped()
             .gesture(Arrasto(pode: { _, v in abs(v.x) > abs(v.y) && l.count > 1 }, anda: { d in
-                let a = de ?? p; if de == nil { de = a }; p = min(Double(l.count - 1) + 0.3, max(-0.3, a - d.x / (lado * 0.42))); let n = min(l.count - 1, max(0, Int(p.rounded()))); if n != foco { foco = n; UISelectionFeedbackGenerator().selectionChanged() }
+                let a = de ?? p; if de == nil { de = a }; p = min(Double(l.count - 1) + 0.3, max(-0.3, a - d.x / (lado * 0.7))); let n = min(l.count - 1, max(0, Int(p.rounded()))); if n != foco { foco = n; UISelectionFeedbackGenerator().selectionChanged() }
             }, solta: { f in
-                de = nil; let n = min(l.count - 1, max(0, Int((p - (f?.1.x ?? 0) * 0.28 / (lado * 0.42)).rounded()))); foco = n; withAnimation(.spring(duration: 0.55, bounce: 0)) { p = Double(n) }
+                de = nil; let n = min(l.count - 1, max(0, Int((p - min(6, max(-6, (f?.1.x ?? 0) * 0.16 / (lado * 0.7)))).rounded()))); foco = n; withAnimation(.spring(duration: 0.55, bounce: 0)) { p = Double(n) }
             }))
             .onAppear { p = Double(foco) }.onChange(of: foco) { _, n in if de == nil { withAnimation(.spring(duration: 0.34, bounce: 0)) { p = Double(n) } } }
             .onChange(of: l.count) { foco = min(foco, max(0, l.count - 1)); p = Double(foco) }

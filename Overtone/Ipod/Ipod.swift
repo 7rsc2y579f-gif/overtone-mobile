@@ -66,7 +66,7 @@ import SwiftUI
         case .lista:
             let q = pag.itens.count; if q == 0 { return }; let k = q > 100 ? (v > 34 ? 24 : v > 22 ? 9 : v > 13 ? 3 : 1) : 1, era = pag.sel
             pilha[pilha.count - 1].sel = min(q - 1, max(0, era + n * k)); ajeita(); if pag.sel != era { estala(); if k > 2 { mostraLetra(pag.itens[pag.sel].t) } }
-        case .flow: let era = foco; foco = min(max(0, albuns.count - 1), max(0, foco + n * (v > 24 ? 4 : v > 14 ? 2 : 1))); if era != foco { estala() }
+        case .flow: let era = foco; foco = min(max(0, albuns.count - 1), max(0, foco + n * (v > 18 ? 2 : 1))); if era != foco { estala() }
         case .tocando:
             if let p = procura { let d = Livros.eu.ligado ? 0 : Relogio.eu.dur; procura = min(max(0, d - 1), max(0, p + Double(n) * (v > 14 ? 8 : 2))) }
             else { Volume.eu.poe(Volume.eu.v + Double(n) * 0.02); volumeAte = .now + 1.6; someVolume?.cancel(); someVolume = Task { try? await Task.sleep(for: .seconds(1.7)); if !Task.isCancelled { volumeAte = .distantPast } } }
