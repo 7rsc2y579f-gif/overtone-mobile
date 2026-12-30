@@ -31,7 +31,9 @@ extension View {
 /// O alto das abas: o nome grande e os botões da página.
 struct Titulo<B: View>: View {
     let t: String; @ViewBuilder let botoes: () -> B
-    var body: some View { HStack(spacing: 4) { Text(t).font(.geist(30, 700)).tracking(-0.7).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader); Spacer(minLength: 8); botoes() }.frame(height: 44).padding(.leading, margem).padding(.trailing, margem - 11).padding(.top, 4) }
+    var body: some View { if Epoca.on { antigo } else { novo } }
+    private var antigo: some View { ZStack { Text(t).font(.geist(17, 600)).accessibilityAddTraits(.isHeader); HStack(spacing: 0) { Spacer(); botoes() }.foregroundStyle(Color.tinta) }.frame(height: 44).padding(.horizontal, margem - 11).overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.16)).frame(height: 0.5) } }
+    private var novo: some View { HStack(spacing: 4) { Text(t).font(.geist(30, 700)).tracking(-0.7).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader); Spacer(minLength: 8); botoes() }.frame(height: 44).padding(.leading, margem).padding(.trailing, margem - 11).padding(.top, 4) }
 }
 extension Titulo where B == EmptyView { init(t: String) { self.init(t: t) { EmptyView() } } }
 
@@ -48,12 +50,12 @@ struct Pe: View {
     }
     private func aba(_ a: Aba, _ i: String, _ n: String) -> some View {
         let c = Caminho.eu, on = c.aba == a
-        return Button { if on { c.pilhas[a] = [] } else { c.aba = a } } label: { VStack(spacing: 3) { Ic(on && i != "magnifying-glass" ? i + "-fill" : i, 24); Text(n).font(.geist(10.5, on ? 600 : 500)).lineLimit(1) }.foregroundStyle(.white.opacity(on ? 1 : 0.55)).frame(maxWidth: .infinity).frame(height: 46).contentShape(Rectangle()) }
+        return Button { if on { c.pilhas[a] = [] } else { c.aba = a } } label: { VStack(spacing: 3) { Ic(on && i != "magnifying-glass" ? i + "-fill" : i, 24); Text(n).font(.geist(10.5, on ? 600 : 500)).lineLimit(1) }.foregroundStyle(on ? Color.tinta : .white.opacity(0.55)).frame(maxWidth: .infinity).frame(height: 46).contentShape(Rectangle()) }
             .buttonStyle(Toque(escala: 0.92)).accessibilityLabel(n).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 /// O tempo da música, num fio.
-private struct AndaFina: View { var body: some View { let r = Relogio.eu; GeometryReader { g in ZStack(alignment: .leading) { Color.white.opacity(0.14); Color.white.opacity(0.85).frame(width: g.size.width * min(1, max(0, r.seg / max(1, r.dur)))) } }.frame(height: 2).accessibilityHidden(true) } }
+private struct AndaFina: View { var body: some View { let r = Relogio.eu; GeometryReader { g in ZStack(alignment: .leading) { Color.white.opacity(0.14); Color.tinta.opacity(0.85).frame(width: g.size.width * min(1, max(0, r.seg / max(1, r.dur)))) } }.frame(height: 2).accessibilityHidden(true) } }
 
 private struct Tocada: View {
     let x: Musica

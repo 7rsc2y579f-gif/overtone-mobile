@@ -148,8 +148,8 @@ struct CartaoAlbum: View {
 struct Cabeca: View {
     let t: String; var r: Rota? = nil
     var body: some View {
-        Group { if let r { NavigationLink(value: r) { HStack(spacing: 6) { Text(t); Ic("caret-right", 15).foregroundStyle(Color.t2) } }.buttonStyle(Toque(escala: 0.98)) } else { Text(t) } }
-            .font(.geist(20, 650)).padding(.horizontal, margem).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+        Group { if Epoca.on, let r { HStack { Text(t); Spacer(); NavigationLink(value: r) { HStack(spacing: 4) { Text(tr("See All", "Ver tudo")).font(.geist(14)); Ic("caret-right", 11) }.foregroundStyle(Color.tinta) }.buttonStyle(Toque()) } } else if let r { NavigationLink(value: r) { HStack(spacing: 6) { Text(t); Ic("caret-right", 15).foregroundStyle(Color.t2) } }.buttonStyle(Toque(escala: 0.98)) } else { Text(t) } }
+            .font(.geist(Epoca.on ? 17 : 20, 650)).padding(.horizontal, margem).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
     }
 }
 struct Fita<V: View>: View {

@@ -5,16 +5,11 @@ import SwiftUI
     @Environment(\.scenePhase) private var fase
     @UIApplicationDelegateAdaptor(Gira.self) private var gira
     init() {
-        let n = UINavigationBarAppearance(); n.configureWithTransparentBackground()
-        n.largeTitleTextAttributes = [.font: UIFont.geist(33, 700)]; n.titleTextAttributes = [.font: UIFont.geist(17, 600)]
-        UINavigationBar.appearance().standardAppearance = n; UINavigationBar.appearance().scrollEdgeAppearance = n
-        // a seta de voltar começa na mesma linha do resto da página
-        let v = UIImage(named: "caret-left").map { g in UIGraphicsImageRenderer(size: CGSize(width: 34, height: 24)).image { _ in g.withTintColor(.white).draw(in: CGRect(x: 8, y: 0, width: 24, height: 24)) } }
-        n.setBackIndicatorImage(v, transitionMaskImage: v)
+        Epoca.barra()
     }
     var body: some Scene {
-        WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(.dark).tint(.white).font(.geist(16)) }
-            .onChange(of: fase) { _, f in if f == .background { Livros.eu.salva(); Amigos.eu.segura(true) }; if f == .active { Amigos.eu.segura(false); Amigos.eu.acorda() }; if f == .active, Casa.pronta { Ligados.eu.religa(); Espelho.eu.conta(); Task { await Acervo.eu.voltou(); await Perfil.eu.acerta(); Prontas.eu.roda(); Espaco.confere() } } }
+        WindowGroup { Raiz().task { Espelho.eu.comeca() }.preferredColorScheme(.dark).tint(.white) }
+            .onChange(of: fase) { _, f in if f == .background { Livros.eu.salva(); Amigos.eu.segura(true) }; if f == .active, Ipod.eu.ligado { Task { await Acervo.eu.voltou() }; return }; if f == .active { Amigos.eu.segura(false); Amigos.eu.acorda() }; if f == .active, Casa.pronta { Ligados.eu.religa(); Espelho.eu.conta(); Task { await Acervo.eu.voltou(); await Perfil.eu.acerta(); Prontas.eu.roda(); Espaco.confere() } } }
     }
 }
 
@@ -56,6 +51,8 @@ enum Aba: String, Hashable, CaseIterable { case inicio, novo, radio, biblioteca,
     /// Um link de música que veio de outro app, pra busca achar.
     var elo = ""
     var lingua = Lingua.escolha
+    /// Muda quando o visual troca, pra tudo nascer de novo.
+    var visual = 0
     func pilha(_ a: Aba) -> Binding<[Rota]> { Binding(get: { self.pilhas[a] ?? [] }, set: { self.pilhas[a] = $0 }) }
     func vai(_ r: Rota) { aberto = false; if pilhas[aba]?.last != r { pilhas[aba, default: []].append(r) } }
 }
@@ -65,8 +62,8 @@ struct Raiz: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if pronta { Abas().id(Caminho.eu.lingua) } else { Entrada { pronta = true } }
-            VStack { MostraRecado().padding(.top, 8); Spacer() }
+            if pronta { if Ipod.eu.ligado { TelaIpod().id(Caminho.eu.lingua) } else { Abas().id(Caminho.eu.lingua + "\(Caminho.eu.visual)").font(.geist(16)) } } else { Entrada { pronta = true } }
+            if !Ipod.eu.ligado { VStack { MostraRecado().padding(.top, 8); Spacer() } }
             VolumeEscondido().frame(width: 1, height: 1).offset(x: -500)
         }
         .onReceive(NotificationCenter.default.publisher(for: .saiu)) { _ in pronta = false }
@@ -86,10 +83,11 @@ struct Abas: View {
         }
         .onChange(of: c.aba, initial: true) { _, a in vistas.insert(a) }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in teclado = true }.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in teclado = false }
-        .onChange(of: c.aberto) { _, v in Gira.deixa(v && !Livros.eu.ligado) }
+        .onChange(of: c.aberto) { _, v in Gira.deixa(Epoca.on || v && !Livros.eu.ligado) }.onAppear { if Epoca.on { Gira.deixa(true) } }
         .accessibilityHidden(c.aberto)
         // a tela de tocar sobe por cima de tudo e desce com o dedo
-        .overlay { ZStack { Color.black.opacity(c.aberto ? 0.55 : 0).allowsHitTesting(false); if c.aberto { Group { if Livros.eu.ligado { TocaLivro() } else { Tocando() } }.transition(.move(edge: .bottom)).zIndex(1) } }.ignoresSafeArea().animation(.spring(duration: 0.42, bounce: 0), value: c.aberto) }
+        .overlay { ZStack { Color.black.opacity(c.aberto ? 0.55 : 0).allowsHitTesting(false); if c.aberto { Group { if Livros.eu.ligado { TocaLivro() } else if Epoca.on { TocandoAntigo() } else { Tocando() } }.transition(.move(edge: .bottom)).zIndex(1) } }.ignoresSafeArea().animation(.spring(duration: 0.42, bounce: 0), value: c.aberto) }
+        .overlay { if Epoca.on { GeometryReader { g in if g.size.width > g.size.height { LadoAntigo() } }.ignoresSafeArea() } }
         .sheet(isPresented: $c.chaveVoz) { ChaveVoz() }
         .sheet(isPresented: Binding(get: { Livros.eu.novo != nil }, set: { if !$0 { Livros.eu.novo = nil } })) { if let v = Livros.eu.novo { Confere(v: v) } }
         .onOpenURL { u in if u.isFileURL { c.aberto = false; c.aba = .biblioteca; c.vai(.livros); Livros.eu.le(u) } else if u.scheme == "overtone" { c.convite = u.absoluteString; c.aberto = false; c.aba = .biblioteca; c.vai(.amigos) } }
@@ -108,7 +106,7 @@ struct Abas: View {
 struct Pilha: View {
     let aba: Aba
     var body: some View { NavigationStack(path: Caminho.eu.pilha(aba)) { raiz.navigationDestination(for: Rota.self) { Destino(r: $0) } }.environment(\.aba, aba) }
-    @ViewBuilder private var raiz: some View { switch aba { case .inicio: Inicio(); case .novo: Novo(); case .radio: Radio(); case .biblioteca: Biblioteca(); case .busca: Busca() } }
+    @ViewBuilder private var raiz: some View { switch aba { case .inicio: Inicio(); case .novo: Novo(); case .radio: Radio(); case .biblioteca: if Epoca.on { BibliotecaAntiga() } else { Biblioteca() }; case .busca: Busca() } }
 }
 struct Destino: View {
     let r: Rota; private var a: Acervo { .eu }
@@ -164,7 +162,10 @@ struct Entrada: View {
     static func abre() {
         let a = Acervo.eu, v = ProcessInfo.processInfo.arguments, c = Caminho.eu; let q = v.firstIndex(of: "-tela").flatMap { $0 + 1 < v.count ? v[$0 + 1] : nil } ?? ""
         guard let m = a.mixes.first else { return }; let l = a.m(m.l), n = l.firstIndex { q == "lossless" ? !$0.at && $0.bi > 0 : $0.at } ?? 0; Tocador.eu.finge(l, n)
+        if q.hasPrefix("ipod") { Ipod.eu.finge(q); return }
         switch q {
+        case "antigo": c.aba = .inicio; case "antigobib", "antigoestante", "antigomusicas": c.aba = .biblioteca; case "antigotoca", "antigofaixas": c.aberto = true; case "antigolado": Gira.deixa(true); Task { try? await Task.sleep(for: .seconds(1)); for s in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) { s.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) } }
+        case "antigoalbum": c.aba = .biblioteca; c.vai(.album(a.albuns[2].k)); case "ajvisual": c.vai(.ajuste(.visual))
         case "amigos", "amigosvazio": Amigos.eu.finge(vazio: q == "amigosvazio"); c.aba = .biblioteca; c.vai(.amigos)
         case "amigo": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.amigo("a1")); case "conversa": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.conversa("a1")); case "estante": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.estante("a1")); case "dele": Amigos.eu.finge(); c.aba = .biblioteca; if let x = Amigos.eu.estantes["a1"]?.first(where: { !$0.al.isEmpty }) { c.vai(.dele("a1", "al:" + x.a + "|" + x.al)) }
         case "listajunto": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.listaJunto("l1")); case "dada": Amigos.eu.finge(); c.aba = .biblioteca; c.vai(.dada("d1"))

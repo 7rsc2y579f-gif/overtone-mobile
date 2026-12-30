@@ -52,7 +52,9 @@ struct Biblioteca: View {
 /// Um botãozinho de escolher.
 struct Ficha: View {
     let t: String, on: Bool; var x = false; let f: () -> Void
-    var body: some View { Button(action: f) { HStack(spacing: 6) { Text(t).font(.geist(14.5, 600)).lineLimit(1).fixedSize(); if x { Ic("x", 11).opacity(0.6) } }.foregroundStyle(on ? Color.black.opacity(0.85) : .white).padding(.horizontal, 14).frame(height: 36).background(.white.opacity(on ? 0.94 : 0.14), in: .capsule).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.95)).accessibilityAddTraits(on ? .isSelected : []) }
+    var body: some View { if Epoca.on { antiga } else { nova } }
+    private var antiga: some View { let c = Color.tinta; return Button(action: f) { Text(t).font(.geist(13, 550)).lineLimit(1).fixedSize().foregroundStyle(on ? Color.black.opacity(0.85) : c).padding(.horizontal, 12).frame(height: 30).background(on ? c : .clear, in: RoundedRectangle(cornerRadius: 5)).overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(c, lineWidth: 1)).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.95)).accessibilityAddTraits(on ? .isSelected : []) }
+    private var nova: some View { Button(action: f) { HStack(spacing: 6) { Text(t).font(.geist(14.5, 600)).lineLimit(1).fixedSize(); if x { Ic("x", 11).opacity(0.6) } }.foregroundStyle(on ? Color.black.opacity(0.85) : .white).padding(.horizontal, 14).frame(height: 36).background(.white.opacity(on ? 0.94 : 0.14), in: .capsule).contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.95)).accessibilityAddTraits(on ? .isSelected : []) }
 }
 
 /// Uma coisa fixada: "al:", "ar:", "mx:", "pl:", "m:" e a chave.
@@ -146,7 +148,7 @@ struct Dupla: View {
     let toca, mistura: () -> Void
     init(toca: @escaping () -> Void, mistura: @escaping () -> Void) { self.toca = toca; self.mistura = mistura }
     var body: some View { HStack(spacing: 12) { b("play-fill", tr("Play", "Tocar"), toca); b("shuffle", tr("Shuffle", "Misturar"), mistura) } }
-    private func b(_ i: String, _ t: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 8) { Ic(i, 17); Text(t).font(.geist(16, 600)) }.foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 46).background(Color.chapa, in: RoundedRectangle(cornerRadius: 12)) }.buttonStyle(Toque(escala: 0.97)) }
+    private func b(_ i: String, _ t: String, _ f: @escaping () -> Void) -> some View { Button(action: f) { HStack(spacing: 8) { Ic(i, 17); Text(t).font(.geist(16, 600)) }.foregroundStyle(Color.tinta).frame(maxWidth: .infinity).frame(height: Epoca.on ? 36 : 46).background(Epoca.on ? .clear : Color.chapa, in: RoundedRectangle(cornerRadius: 12)).overlay { if Epoca.on { RoundedRectangle(cornerRadius: 5).strokeBorder(Color.tinta, lineWidth: 1) } }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.97)) }
 }
 
 struct TodosArtistas: View {

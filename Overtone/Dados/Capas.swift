@@ -101,7 +101,7 @@ struct Capa: View {
     @State private var i: UIImage?
     @State private var de = ""
     var body: some View {
-        let q = passos(lado ?? (grande ? 200 : 60)), v = (de == c ? i : nil) ?? melhorJa(c, q)
+        let raio = Epoca.on && raio < 40 ? min(raio, 2) : raio, q = passos(lado ?? (grande ? 200 : 60)), v = (de == c ? i : nil) ?? melhorJa(c, q)
         Color.white.opacity(0.07)
             .overlay { if let v { Image(uiImage: v).resizable().interpolation(.high).scaledToFill() } else { Ic("music-notes-simple", max(14, (lado ?? 60) * 0.3)).foregroundStyle(Color.t3) } }
             .aspectRatio(1, contentMode: .fit).frame(width: lado, height: lado).clipShape(RoundedRectangle(cornerRadius: raio, style: .continuous))

@@ -13,11 +13,12 @@ struct Trio: View {
     let l: [Musica], de: String, tinta: Color
     var body: some View {
         let b = Baixados.eu, ids = l.map(\.id), tem = b.todas(ids), vai = b.andando(ids)
+        if Epoca.on { HStack(spacing: 10) { Contorno(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: de) }; Contorno(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, de: de) }; Contorno(ic: tem ? "check" : vai ? "x" : "arrow-down", t: tem ? tr("Downloaded", "Baixado") : vai ? tr("Stop", "Parar") : tr("Download", "Baixar")) { if vai { b.para(ids) } else if !tem { b.baixa(l) } } }.disabled(l.isEmpty) } else {
         HStack(spacing: 14) {
             BotaoIc(ic: "shuffle", nome: tr("Shuffle", "Misturar"), tam: 21, area: 48) { Tocador.eu.mistura(l, de: de) }.background(Color.white.opacity(0.14), in: .circle)
             Button { Tocador.eu.toca(l, de: de) } label: { HStack(spacing: 8) { Ic("play-fill", 16); Text(tr("Play", "Tocar")).font(.geist(17, 600)) }.foregroundStyle(tinta).frame(width: 162, height: 48).background(.white, in: .capsule) }.buttonStyle(Toque(escala: 0.96))
             BotaoIc(ic: tem ? "check" : vai ? "x" : "arrow-down", nome: tem ? tr("Downloaded", "Baixado") : vai ? tr("Stop download", "Parar de baixar") : tr("Download", "Baixar"), tam: 21, area: 48) { if vai { b.para(ids) } else if !tem { b.baixa(l) } }.background(Color.white.opacity(0.14), in: .circle)
-        }.disabled(l.isEmpty)
+        }.disabled(l.isEmpty) }
     }
 }
 
@@ -25,7 +26,7 @@ struct Trio: View {
 struct Alto<V: View>: View {
     let c: String, tom: Tom; var foto: UIImage? = nil; var quadrada: Bool? = nil; @ViewBuilder let baixo: () -> V
     var body: some View {
-        if quadrada ?? tom.quadrada {
+        if quadrada ?? (tom.quadrada || Epoca.on) {
             VStack(spacing: 20) { Capa(c: c, lado: 240, raio: 10, grande: true).shadow(color: .black.opacity(0.35), radius: 22, y: 12).padding(.top, abaixoDoAlto); baixo() }.frame(maxWidth: .infinity)
         } else {
             VStack(spacing: 0) {

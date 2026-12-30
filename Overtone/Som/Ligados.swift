@@ -52,6 +52,8 @@ struct Aparelho: Identifiable, Equatable {
             }
         }
     }
+    /// No modo iPod ninguém fica de conversa com o servidor.
+    func descansa() { conversa?.cancel(); conversa = nil; outros = []; if Tocador.eu.longe != nil { Tocador.eu.voltaPraCa() } }
     func religa() { conversa?.cancel(); conversa = nil; vi = ""; liga(); conta() }
 
     /// Outro aparelho tocando, e este parado: mostra ele.

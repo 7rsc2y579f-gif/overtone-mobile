@@ -12,6 +12,7 @@ func tr(_ en: String, _ pt: String) -> String { Lingua.en ? en : pt }
 extension UIFont {
     /// A Geist é uma fonte só, com o peso variando de 100 a 900.
     static func geist(_ tam: CGFloat, _ peso: Int = 400) -> UIFont {
+        if Epoca.on, let f = Epoca.fonte(tam, peso) { return UIFontMetrics.default.scaledFont(for: f, maximumPointSize: tam * 1.3) }
         let d = UIFontDescriptor(fontAttributes: [.name: "Geist-Regular", UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [2003265652: peso]])
         return UIFontMetrics.default.scaledFont(for: UIFont(descriptor: d, size: tam), maximumPointSize: tam * 1.3)
     }
@@ -43,7 +44,10 @@ extension LinearGradient { static let coracao = LinearGradient(colors: [Color(he
 struct Ic: View {
     let nome: String, tam: CGFloat
     init(_ nome: String, _ tam: CGFloat = 22) { self.nome = nome; self.tam = tam }
-    var body: some View { Image(nome).renderingMode(.template).resizable().scaledToFit().frame(width: tam, height: tam).accessibilityHidden(true) }
+    var body: some View {
+        if Epoca.on, let s = Epoca.icone(nome) { Image(systemName: s).resizable().scaledToFit().frame(width: tam * 0.86, height: tam * 0.86).frame(width: tam, height: tam).accessibilityHidden(true) }
+        else { Image(nome).renderingMode(.template).resizable().scaledToFit().frame(width: tam, height: tam).accessibilityHidden(true) }
+    }
 }
 
 /// Um botão só de ícone, com área de toque confortável e nome pra quem usa o VoiceOver.

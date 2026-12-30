@@ -20,6 +20,7 @@ struct Ajustes: View {
         Form { Group {
             Section { CartaoPerfil() }
             Section {
+                NavigationLink(value: Rota.ajuste(.visual)) { LinhaAjuste(ic: "device-mobile", t: tr("Look and iPod", "Visual e iPod"), v: Epoca.on ? tr("Classic", "Antigo") : "Overtone") }
                 NavigationLink(value: Rota.ajuste(.som)) { LinhaAjuste(ic: "speaker-high", t: tr("Sound", "Som"), v: Rede.escolha("qWifi", .original).nome) }
                 NavigationLink(value: Rota.ajuste(.capas)) { LinhaAjuste(ic: "vinyl-record", t: tr("Covers", "Capas"), v: Espaco.nome(Espaco.limite)) }
                 NavigationLink(value: Rota.ajuste(.livros)) { LinhaAjuste(ic: "book-open", t: "Audiobooks", v: l.temChave ? "" : tr("Add key", "Pôr a chave")) }
@@ -65,7 +66,7 @@ private struct CartaoPerfil: View {
 
 struct PaginaAjuste: View {
     let q: Ajuste
-    var body: some View { switch q { case .som: AjusteSom(); case .livros: Form { Group { AjusteLivros() }.listRowBackground(Color.white.opacity(0.09)) }.ajustes("Audiobooks"); case .capas: AjusteCapas(); case .espaco: AjusteEspaco(); case .geral: AjusteGeral(); case .servidor: AjusteServidor() } }
+    var body: some View { switch q { case .visual: AjusteVisual(); case .som: AjusteSom(); case .livros: Form { Group { AjusteLivros() }.listRowBackground(Color.white.opacity(0.09)) }.ajustes("Audiobooks"); case .capas: AjusteCapas(); case .espaco: AjusteEspaco(); case .geral: AjusteGeral(); case .servidor: AjusteServidor() } }
 }
 
 private struct AjusteSom: View {
