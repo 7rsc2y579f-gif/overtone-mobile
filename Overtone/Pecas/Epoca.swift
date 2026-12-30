@@ -17,8 +17,10 @@ enum Epoca {
     static func icone(_ n: String) -> String? { if n == "heart" { return "heart" }; if n == "heart-fill" { return "heart.fill" }; return cheios[n.hasSuffix("-fill") ? String(n.dropLast(5)) : n] }
 }
 extension Color {
-    /// No visual antigo, o que se toca tem a cor da capa. No de sempre, é branco.
-    @MainActor static var tinta: Color { Epoca.on ? (Cores.eu.tom[Caminho.eu.aba] ?? Tom()).forte : .white }
+    /// O que se toca é branco nos dois visuais.
+    static let tinta = Color.white
+    /// As listas do visual antigo: uma linha preta, outra cinza.
+    static func listra(_ i: Int) -> Color { i % 2 == 0 ? Color(white: 0.075) : .black }
 }
 
 /// Os botões emendados num só, como eram.

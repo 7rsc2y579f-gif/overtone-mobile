@@ -8,7 +8,7 @@ struct TocandoAntigo: View {
     @State private var onde = false
     @State private var baixa: CGFloat = 0
     var body: some View {
-        let t = Tocador.eu, x = t.atual ?? .sumida(""), a = Acervo.eu, cor = tom.forte, fav = a.favoritas.contains(x.id)
+        let t = Tocador.eu, x = t.atual ?? .sumida(""), a = Acervo.eu, cor = Color.white, fav = a.favoritas.contains(x.id)
         GeometryReader { g in
             let W = g.size.width, H = g.size.height, b = bordas, r = Relogio.eu, d = max(1, r.dur)
             VStack(spacing: 0) {
@@ -97,7 +97,7 @@ struct BibliotecaAntiga: View {
                 case .playlists: ScrollView { VStack(spacing: 0) { porta("arrow-line-down", tr("Downloaded", "Baixadas"), 0, .baixadas); porta("book-open", "Audiobooks", 0, .livros); porta("users", tr("Friends", "Amigos"), Amigos.eu.novas, .amigos); ListaPlaylists { nome = ""; nova = true } }.padding(.bottom, 24) }
                 case .artistas: List { ForEach(art) { o in Button { Caminho.eu.vai(.artista(o.n)) } label: { HStack(spacing: 14) { Capa(c: o.c, lado: 54); VStack(alignment: .leading, spacing: 2) { Text(o.n).font(.geist(17)).lineLimit(1); Text(o.l.count == 1 ? tr("1 song", "1 música") : tr("\(o.l.count) songs", "\(o.l.count) músicas")).font(.geist(13)).foregroundStyle(Color.t2) }; Spacer(); Ic("caret-right", 12).foregroundStyle(Color.t3) }.contentShape(Rectangle()) }.buttonStyle(.plain).modifier(LinhaLisa()) } }.listStyle(.plain).scrollContentBackground(.hidden)
                 case .musicas:
-                    List { ForEach(mus, id: \.0) { s in Section { ForEach(s.1, id: \.1.id) { i, x in Linha(x: x) { Tocador.eu.toca(todas, i, de: tr("Songs", "Músicas")) }.modifier(LinhaLisa()) } } header: { Text(s.0).font(.geist(14, 550)).foregroundStyle(.white) }.sectionIndexLabel(Text(s.0)) } }
+                    List { ForEach(mus, id: \.0) { s in Section { ForEach(s.1, id: \.1.id) { i, x in Linha(x: x) { Tocador.eu.toca(todas, i, de: tr("Songs", "Músicas")) }.modifier(LinhaLisa(fundo: .listra(i))) } } header: { Text(s.0).font(.geist(14, 550)).foregroundStyle(.white) }.sectionIndexLabel(Text(s.0)) } }
                         .listStyle(.plain).scrollContentBackground(.hidden).listSectionIndexVisibility(.visible).tint(Color.tinta)
                 }
             }
@@ -131,7 +131,7 @@ struct BibliotecaAntiga: View {
             }.frame(height: 306)
             ScrollView { LazyVStack(spacing: 0) {
                 HStack(spacing: 10) { Text(quanto(l)).font(.geist(13.5)).foregroundStyle(Color.t2); Spacer(); Contorno(ic: "shuffle", t: tr("Shuffle", "Misturar")) { Tocador.eu.mistura(l, de: o?.t ?? "") }; Contorno(ic: "play-fill", t: tr("Play", "Tocar"), cheio: true) { Tocador.eu.toca(l, 0, de: o?.t ?? "") } }.padding(.vertical, 10)
-                ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Traco(recuo: 38); Linha(x: x, n: i + 1, sub: x.a == o?.a ? "" : nil) { Tocador.eu.toca(l, i, de: o?.t ?? "") } }
+                ForEach(Array(l.enumerated()), id: \.element.id) { i, x in Linha(x: x, n: i + 1, sub: x.a == o?.a ? "" : nil) { Tocador.eu.toca(l, i, de: o?.t ?? "") }.background { Color.listra(i).padding(.horizontal, -margem) } }
             }.padding(.horizontal, margem).padding(.bottom, 20) }.id(foco)
         }
     }
@@ -139,7 +139,7 @@ struct BibliotecaAntiga: View {
         NavigationLink(value: r) { HStack(spacing: 14) { Ic(i, 24).foregroundStyle(Color.tinta).frame(width: 56, height: 40); Text(t).font(.geist(17)); Spacer(); if n > 0 { Text("\(n)").font(.geist(13, 550)).foregroundStyle(.black.opacity(0.85)).frame(minWidth: 22, minHeight: 22).background(Color.tinta, in: .capsule) }; Ic("caret-right", 12).foregroundStyle(Color.t3) }.padding(.vertical, 5).overlay(alignment: .bottom) { Traco(recuo: 70) }.contentShape(Rectangle()) }.buttonStyle(Toque(escala: 0.985)).padding(.horizontal, margem)
     }
 }
-private struct LinhaLisa: ViewModifier { func body(content: Content) -> some View { content.listRowInsets(EdgeInsets(top: 3, leading: margem, bottom: 3, trailing: margem)).listRowBackground(Color.clear).listRowSeparatorTint(Color.risco) } }
+private struct LinhaLisa: ViewModifier { var fundo = Color.clear; func body(content: Content) -> some View { content.listRowInsets(EdgeInsets(top: 3, leading: margem, bottom: 3, trailing: margem)).listRowBackground(fundo).listRowSeparatorTint(fundo == .clear ? Color.risco : .clear) } }
 /// Um botão só de contorno, na cor da página.
 struct Contorno: View {
     let ic, t: String; var cheio = false; let f: () -> Void

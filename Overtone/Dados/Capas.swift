@@ -10,10 +10,10 @@ struct Tom: Sendable, Equatable {
         return Color(red: c[0] + (1 - c[0]) * m, green: c[1] + (1 - c[1]) * m, blue: c[2] + (1 - c[2]) * m)
     }
     var h = 0.67, s = 0.15, b = 0.12, forte = Color.marca, quadrada = false
-    /// A cor da página, a de cima (mais clara) e a de baixo, que é a da barra.
-    var fundo: Color { Color(hue: h, saturation: s, brightness: b) }
-    var alto: Color { Color(hue: h, saturation: s * 0.92, brightness: min(0.46, b * 1.5)) }
-    var baixo: Color { Color(hue: h, saturation: s, brightness: b * 0.52) }
+    /// A cor da página, a de cima (mais clara) e a de baixo, que é a da barra. No visual antigo é tudo preto, e a cor fica só nas capas.
+    var fundo: Color { Epoca.on ? .black : Color(hue: h, saturation: s, brightness: b) }
+    var alto: Color { Epoca.on ? .black : Color(hue: h, saturation: s * 0.92, brightness: min(0.46, b * 1.5)) }
+    var baixo: Color { Epoca.on ? Color(white: 0.075) : Color(hue: h, saturation: s, brightness: b * 0.52) }
 }
 
 @MainActor final class Capas {
